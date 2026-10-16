@@ -42,9 +42,15 @@ const PersonNode = memo(({ data }: P) => {
   const Icon = KINDS.person.icon;
   return (
     <Shell className="w-48 rounded-2xl border bg-card px-4 pb-4 pt-5 text-center shadow-node">
-      <div className="mx-auto flex size-16 items-center justify-center overflow-hidden rounded-full border-2" style={{ borderColor: color(data), background: `${color(data)}14` }}>
-        {img ? <img src={img} alt={data.title} className="size-full object-cover" /> : <Icon className="size-8" style={{ color: color(data) }} />}
-      </div>
+      {img ? (
+        <div className="mx-auto overflow-hidden rounded-xl border-2" style={{ borderColor: color(data) }}>
+          <img src={img} alt={data.title} className="block h-auto w-full" />
+        </div>
+      ) : (
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full border-2" style={{ borderColor: color(data), background: `${color(data)}14` }}>
+          <Icon className="size-8" style={{ color: color(data) }} />
+        </div>
+      )}
       <div className="mt-3 text-sm font-bold leading-snug break-words">{data.title}</div>
       {data.role && <div className="text-xs font-semibold" style={{ color: color(data) }}>{data.role}</div>}
       <Desc text={data.description} lines={2} />
@@ -59,7 +65,7 @@ const BookNode = memo(({ data }: P) => {
   const Icon = KINDS.book.icon;
   return (
     <Shell className="w-36">
-      <div className="relative h-52 overflow-hidden rounded-e-md rounded-s-sm shadow-node" style={{ background: c }}>
+      <div className={`relative overflow-hidden ${img ? "" : "h-52"}`} style={{ background: c }} data-r="1" data-x=" rounded-e-md rounded-s-sm shadow-node" style={{ background: c }}>
         <div className="absolute inset-y-0 start-0 w-3 bg-foreground/25" />
         <div className="absolute inset-y-0 start-3 w-px bg-card/30" />
         {img ? (
