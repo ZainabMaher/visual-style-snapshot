@@ -37,6 +37,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-canvas: var(--canvas);
+  --color-on-color: var(--on-color);
   --color-canvas-dot: var(--canvas-dot);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -73,6 +74,33 @@
   --ring: oklch(0.55 0.13 258);
   --shadow-node-v: 0 1px 2px oklch(0.3 0.04 260 / 0.06), 0 6px 18px -8px oklch(0.3 0.04 260 / 0.18);
   --shadow-panel-v: 0 10px 40px -12px oklch(0.3 0.04 260 / 0.22);
+  --on-color: oklch(0.99 0 0);
+}
+
+.dark {
+  --background: oklch(0.18 0.02 260);
+  --foreground: oklch(0.94 0.01 255);
+  --card: oklch(0.23 0.025 260);
+  --card-foreground: oklch(0.94 0.01 255);
+  --popover: oklch(0.23 0.025 260);
+  --popover-foreground: oklch(0.94 0.01 255);
+  --primary: oklch(0.72 0.12 255);
+  --primary-foreground: oklch(0.18 0.03 260);
+  --secondary: oklch(0.28 0.025 260);
+  --secondary-foreground: oklch(0.92 0.01 255);
+  --muted: oklch(0.27 0.02 260);
+  --muted-foreground: oklch(0.7 0.02 258);
+  --accent: oklch(0.32 0.05 258);
+  --accent-foreground: oklch(0.92 0.03 255);
+  --destructive: oklch(0.65 0.19 25);
+  --success: oklch(0.72 0.14 155);
+  --canvas: oklch(0.16 0.018 260);
+  --canvas-dot: oklch(0.33 0.02 258);
+  --border: oklch(0.32 0.02 258);
+  --input: oklch(0.36 0.02 258);
+  --ring: oklch(0.7 0.13 255);
+  --shadow-node-v: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 20px -8px oklch(0 0 0 / 0.5);
+  --shadow-panel-v: 0 10px 40px -12px oklch(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -87,7 +115,7 @@
 }
 
 /* React Flow theming */
-.react-flow { --xy-background-color: var(--canvas); font-family: var(--font-sans); }
+.react-flow { --xy-background-color: var(--canvas); --xy-minimap-background-color: var(--card); --xy-edge-label-background-color: var(--card); font-family: var(--font-sans); }
 .react-flow__edge-textbg { fill: var(--card); }
 .react-flow__edge-text { font-family: var(--font-sans); font-size: 12px; font-weight: 600; fill: var(--foreground); }
 .react-flow__edge.selected .react-flow__edge-path { stroke-width: 3; }
