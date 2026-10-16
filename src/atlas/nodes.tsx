@@ -66,12 +66,12 @@ const BookNode = memo(({ data }: P) => {
   return (
     <Shell className="w-36">
       <div className={`relative overflow-hidden rounded-e-md rounded-s-sm shadow-node ${img ? "" : "h-52"}`} style={{ background: c }}>
-        <div className="absolute inset-y-0 start-0 w-3 bg-foreground/25" />
+        <div className="absolute inset-y-0 start-0 w-3 bg-scrim/25" />
         <div className="absolute inset-y-0 start-3 w-px bg-on-color/30" />
         {img ? (
           <>
             <img src={img} alt={data.title} className="block h-auto w-full" />
-            <div className="absolute inset-x-0 bottom-0 bg-foreground/70 p-2 ps-5 text-xs font-bold leading-snug text-on-color break-words">{data.title}</div>
+            <div className="absolute inset-x-0 bottom-0 bg-scrim/70 p-2 ps-5 text-xs font-bold leading-snug text-on-color break-words">{data.title}</div>
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-between p-3 ps-6 text-center text-on-color">

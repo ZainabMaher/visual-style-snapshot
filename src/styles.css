@@ -38,6 +38,7 @@
   --color-warning: var(--warning);
   --color-canvas: var(--canvas);
   --color-on-color: var(--on-color);
+  --color-scrim: var(--scrim);
   --color-canvas-dot: var(--canvas-dot);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -75,6 +76,7 @@
   --shadow-node-v: 0 1px 2px oklch(0.3 0.04 260 / 0.06), 0 6px 18px -8px oklch(0.3 0.04 260 / 0.18);
   --shadow-panel-v: 0 10px 40px -12px oklch(0.3 0.04 260 / 0.22);
   --on-color: oklch(0.99 0 0);
+  --scrim: oklch(0.15 0.02 260);
 }
 
 .dark {
