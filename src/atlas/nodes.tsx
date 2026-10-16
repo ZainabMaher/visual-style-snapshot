@@ -136,7 +136,7 @@ const GoalNode = memo(({ data }: P) => {
       <div className="flex size-12 items-center justify-center rounded-full border-4" style={{ borderColor: `${c}40`, color: c }}><Icon className="size-6" /></div>
       <div className="mt-2 text-sm font-bold leading-snug break-words">{data.title}</div>
       <Desc text={data.description} lines={2} />
-      {data.status && <span className="mt-2 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: done ? c : `${c}18`, color: done ? "white" : c }}>{data.status}</span>}
+      {data.status && <span className="mt-2 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: done ? c : `${c}18`, color: done ? "var(--card)" : c }}>{data.status}</span>}
     </Shell>
   );
 });
