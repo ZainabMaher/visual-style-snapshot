@@ -1,24 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { Workspace } from "@/atlas/Workspace";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "أطلس المفاهيم — مساحة التفكير البصري" },
+      { name: "description", content: "مساحة بصرية حرة لإنشاء الأفكار والأشخاص والكتب وربطها بعلاقات ذات معنى." },
+      { property: "og:title", content: "أطلس المفاهيم — مساحة التفكير البصري" },
+      { property: "og:description", content: "أنشئ خرائط مفاهيم مترابطة بعلاقات مخصّصة، محفوظة محلياً في متصفحك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: () => (
+    <ClientOnly fallback={<div className="flex h-screen items-center justify-center text-muted-foreground">جارٍ التحميل...</div>}>
+      <Workspace />
+    </ClientOnly>
+  ),
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}

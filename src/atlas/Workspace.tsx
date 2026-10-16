@@ -1,0 +1,298 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, Panel, useReactFlow, applyNodeChanges, applyEdgeChanges,
+  ConnectionMode, MarkerType, type Node, type Edge, type NodeChange, type EdgeChange, type Connection,
+} from "@xyflow/react";
+import { Maximize, MousePointerSquareDashed, Plus, ZoomIn, ZoomOut, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { nodeTypes } from "./nodes";
+import { NodeForm } from "./NodeForm";
+import { RelationDialog } from "./RelationDialog";
+import { EdgePanel, NodePanel } from "./SidePanel";
+import { Toolbar } from "./Toolbar";
+import { RELATION_COLORS } from "./config";
+import { createSampleMap } from "./sample";
+import { createBlankMap, deleteMap, getCurrentId, loadIndex, loadMap, parseMap, saveMap, setCurrentId, uid } from "./storage";
+import type { AtlasMap, AtlasNodeData, MapMeta, SaveStatus, StoredEdge } from "./types";
+
+type ANode = Node<AtlasNodeData>;
+const toFlowEdge = (e: StoredEdge): Edge => {
+  const color: string = e.color || RELATION_COLORS[0]!;
+  return {
+    id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null,
+    label: e.label, data: { color }, style: { stroke: color, strokeWidth: 1.75 },
+    markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
+    labelBgPadding: [6, 3], labelBgBorderRadius: 6, labelStyle: { fill: color },
+  };
+};
+const toStoredEdge = (e: Edge): StoredEdge => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: String(e.label ?? ""), ...(e.data?.["color"] ? { color: e.data["color"] as string } : {}) });
+
+/** Bootstraps map list & current map; never overwrites existing user data. */
+function bootstrap(): { maps: MapMeta[]; map: AtlasMap } {
+  let maps = loadIndex();
+  const cur = getCurrentId();
+  let map = (cur && maps.some((m) => m.id === cur) && loadMap(cur)) || (maps[0] && loadMap(maps[0].id)) || null;
+  if (!map) { map = createBlankMap("خريطتي الأولى"); try { saveMap(map); } catch { /* shown on save */ } maps = loadIndex(); }
+  setCurrentId(map.id);
+  return { maps, map };
+}
+
+export function Workspace() {
+  const [state, setState] = useState<{ maps: MapMeta[]; map: AtlasMap } | null>(null);
+  useEffect(() => setState(bootstrap()), []);
+  if (!state) return <div className="flex h-screen items-center justify-center text-muted-foreground">جارٍ التحميل...</div>;
+
+  const refresh = (map: AtlasMap) => { setCurrentId(map.id); setState({ maps: loadIndex(), map }); };
+  return (
+    <ReactFlowProvider>
+      <MapEditor key={state.map.id} initial={state.map} maps={state.maps}
+        onMapsChanged={() => setState((s) => s && { ...s, maps: loadIndex() })}
+        onOpen={(id) => { const m = loadMap(id); if (m) refresh(m); else toast.error("تعذّر فتح الخريطة: البيانات تالفة أو مفقودة"); }}
+        onCreate={(m) => { try { saveMap(m); refresh(m); } catch { toast.error("تعذّر إنشاء الخريطة: مساحة التخزين ممتلئة"); } }}
+        onDeleted={(id) => {
+          deleteMap(id);
+          const rest = loadIndex();
+          const next = (rest[0] && loadMap(rest[0].id)) || createBlankMap();
+          if (!rest.length) saveMap(next);
+          refresh(next);
+          toast.success("تم حذف الخريطة");
+        }}
+      />
+    </ReactFlowProvider>
+  );
+}
+
+interface EditorProps { initial: AtlasMap; maps: MapMeta[]; onMapsChanged: () => void; onOpen: (id: string) => void; onCreate: (m: AtlasMap) => void; onDeleted: (id: string) => void }
+
+function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }: EditorProps) {
+  const rf = useReactFlow();
+  const [title, setTitle] = useState(initial.title);
+  const [nodes, setNodes] = useState<ANode[]>(() => initial.nodes.map((n) => ({ ...n })));
+  const [edges, setEdges] = useState<Edge[]>(() => initial.edges.map(toFlowEdge));
+  const [status, setStatus] = useState<SaveStatus>("idle");
+  const [form, setForm] = useState<{ open: boolean; editId?: string }>({ open: false });
+  const [pendingConn, setPendingConn] = useState<Connection | null>(null);
+
+  /* ---------- history ---------- */
+  const nodesRef = useRef(nodes); nodesRef.current = nodes;
+  const edgesRef = useRef(edges); edgesRef.current = edges;
+  const past = useRef<{ n: ANode[]; e: Edge[] }[]>([]);
+  const future = useRef<{ n: ANode[]; e: Edge[] }[]>([]);
+  const lastPush = useRef(0);
+  const [, force] = useState(0);
+  const pushHistory = useCallback(() => {
+    const now = Date.now(); if (now - lastPush.current < 60) return; lastPush.current = now;
+    past.current.push({ n: nodesRef.current, e: edgesRef.current });
+    if (past.current.length > 100) past.current.shift();
+    future.current = []; force((x) => x + 1);
+  }, []);
+  const undo = useCallback(() => {
+    const s = past.current.pop(); if (!s) return;
+    future.current.push({ n: nodesRef.current, e: edgesRef.current });
+    setNodes(s.n); setEdges(s.e); force((x) => x + 1);
+  }, []);
+  const redo = useCallback(() => {
+    const s = future.current.pop(); if (!s) return;
+    past.current.push({ n: nodesRef.current, e: edgesRef.current });
+    setNodes(s.n); setEdges(s.e); force((x) => x + 1);
+  }, []);
+
+  /* ---------- autosave ---------- */
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    setStatus("saving");
+    const t = setTimeout(() => {
+      try {
+        saveMap({
+          id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(),
+          nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: { x: Math.round(n.position.x), y: Math.round(n.position.y) }, data: n.data })),
+          edges: edges.map(toStoredEdge),
+        });
+        setStatus("saved"); onMapsChanged();
+      } catch (e) { console.error(e); setStatus("error"); toast.error("فشل الحفظ التلقائي", { description: "قد تكون مساحة التخزين في المتصفح ممتلئة." }); }
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, edges, title]);
+
+  /* ---------- keyboard ---------- */
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input,textarea,[contenteditable=true],[role=dialog]")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { e.preventDefault(); redo(); }
+      else if (e.key === "Escape") deselect();
+    };
+    window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
+  });
+
+  /* ---------- flow handlers ---------- */
+  const onNodesChange = useCallback((ch: NodeChange<ANode>[]) => {
+    if (ch.some((c) => c.type === "remove")) pushHistory();
+    setNodes((ns) => applyNodeChanges(ch, ns));
+  }, [pushHistory]);
+  const onEdgesChange = useCallback((ch: EdgeChange[]) => {
+    if (ch.some((c) => c.type === "remove")) pushHistory();
+    setEdges((es) => applyEdgeChanges(ch, es));
+  }, [pushHistory]);
+  const isValidConnection = useCallback((c: Connection | Edge) => {
+    if (c.source === c.target) return false;
+    return true;
+  }, []);
+  const onConnect = useCallback((c: Connection) => {
+    if (c.source === c.target) return;
+    setPendingConn(c);
+  }, []);
+  const confirmConnection = (label: string) => {
+    const c = pendingConn; setPendingConn(null);
+    if (!c) return;
+    const lbl = label || "مرتبط بـ";
+    if (edges.some((e) => e.source === c.source && e.target === c.target && String(e.label) === lbl)) { toast.info("هذه العلاقة موجودة بالفعل"); return; }
+    pushHistory();
+    setEdges((es) => [...es.map((e) => ({ ...e, selected: false })), { ...toFlowEdge({ id: uid("e"), source: c.source, target: c.target, sourceHandle: c.sourceHandle, targetHandle: c.targetHandle, label: lbl }), selected: true }]);
+    setNodes((ns) => ns.map((n) => n.selected ? { ...n, selected: false } : n));
+  };
+
+  const selectedNode = nodes.find((n) => n.selected);
+  const selectedEdge = !selectedNode ? edges.find((e) => e.selected) : undefined;
+  const deselect = () => { setNodes((ns) => ns.map((n) => n.selected ? { ...n, selected: false } : n)); setEdges((es) => es.map((e) => e.selected ? { ...e, selected: false } : e)); };
+
+  const focusNode = (id: string) => {
+    const n = nodesRef.current.find((x) => x.id === id); if (!n) return;
+    setNodes((ns) => ns.map((x) => ({ ...x, selected: x.id === id })));
+    setEdges((es) => es.map((e) => e.selected ? { ...e, selected: false } : e));
+    const w = n.measured?.width ?? 200, h = n.measured?.height ?? 100;
+    rf.setCenter(n.position.x + w / 2, n.position.y + h / 2, { zoom: Math.max(rf.getZoom(), 1.1), duration: 500 });
+  };
+
+  /* ---------- node CRUD ---------- */
+  const saveNode = (data: AtlasNodeData) => {
+    pushHistory();
+    if (form.editId) {
+      const id = form.editId;
+      setNodes((ns) => ns.map((n) => n.id === id ? { ...n, type: data.kind, data } : n));
+    } else {
+      const vp = document.querySelector(".react-flow")?.getBoundingClientRect();
+      const center = rf.screenToFlowPosition({ x: (vp?.left ?? 0) + (vp?.width ?? 800) / 2, y: (vp?.top ?? 0) + (vp?.height ?? 600) / 2 });
+      const jitter = (nodes.length % 5) * 24;
+      const node: ANode = { id: uid("n"), type: data.kind, position: { x: center.x - 100 + jitter, y: center.y - 60 + jitter }, data, selected: true };
+      setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
+    }
+    setForm({ open: false });
+    toast.success(form.editId ? "تم حفظ التعديلات" : "تمت إضافة العنصر");
+  };
+  const duplicate = (n: ANode) => {
+    pushHistory();
+    // Duplicates share no binary refs to avoid one deletion breaking the other.
+    const { imageId: _i, attachments: _a, ...rest } = n.data;
+    const copy: ANode = { id: uid("n"), type: n.type, position: { x: n.position.x + 40, y: n.position.y + 40 }, data: { ...rest } as AtlasNodeData, selected: true };
+    setNodes((ns) => [...ns.map((x) => ({ ...x, selected: false })), copy]);
+    if (n.data.imageId || n.data.attachments?.length) toast.info("تم التكرار بدون الصور والمرفقات");
+  };
+  const removeNode = (id: string) => {
+    pushHistory();
+    setNodes((ns) => ns.filter((n) => n.id !== id));
+    setEdges((es) => es.filter((e) => e.source !== id && e.target !== id));
+  };
+
+  /* ---------- import/export ---------- */
+  const exportJson = () => {
+    const payload = {
+      format: "concept-atlas", version: 1, exportedAt: new Date().toISOString(),
+      note: "يحتوي هذا الملف على معرّفات المرفقات فقط؛ الصور والملفات نفسها محفوظة في متصفحك ولا تُضمَّن في الملف.",
+      map: { id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(),
+        nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: n.position, data: n.data })), edges: edges.map(toStoredEdge) },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `${title.replace(/[\\/:*?"<>|]/g, "_") || "atlas"}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const hasFiles = nodes.some((n) => n.data.imageId || n.data.attachments?.length);
+    toast.success("تم تصدير الخريطة", { description: hasFiles ? "ملاحظة: الصور والمرفقات لا تُضمَّن في ملف JSON، بل مراجعها فقط." : undefined });
+  };
+  const importJson = async (f: File) => {
+    try {
+      const raw = JSON.parse(await f.text());
+      const m = parseMap(raw?.map ?? raw);
+      if (!m) throw new Error("schema");
+      const idMap = new Map(m.nodes.map((n) => [n.id, uid("n")]));
+      const imported: AtlasMap = {
+        ...m, id: uid("map"), title: `${m.title} (مستورد)`, createdAt: Date.now(), updatedAt: Date.now(),
+        nodes: m.nodes.map((n) => ({ ...n, id: idMap.get(n.id)! })),
+        edges: m.edges.map((e) => ({ ...e, id: uid("e"), source: idMap.get(e.source)!, target: idMap.get(e.target)! })),
+      };
+      onCreate(imported);
+      toast.success("تم الاستيراد كخريطة جديدة", { description: "الصور غير الموجودة في هذا المتصفح ستظهر كغير متاحة." });
+    } catch {
+      toast.error("ملف غير صالح", { description: "تأكد من اختيار ملف JSON مُصدَّر من أطلس المفاهيم." });
+    }
+  };
+
+  const editingNode = form.editId ? nodes.find((n) => n.id === form.editId)?.data ?? null : null;
+  const flowNodeTypes = useMemo(() => nodeTypes, []);
+
+  return (
+    <div className="flex h-screen flex-col" dir="rtl">
+      <Toolbar title={title} maps={maps} currentId={initial.id} status={status} nodes={nodes}
+        canUndo={past.current.length > 0} canRedo={future.current.length > 0}
+        onRename={setTitle} onSwitch={onOpen} onNew={() => onCreate(createBlankMap())}
+        onSample={() => onCreate(createSampleMap())} onDelete={() => onDeleted(initial.id)}
+        onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onImport={importJson} onFocusNode={focusNode} />
+
+      <div className="relative flex-1" dir="ltr">
+        <ReactFlow
+          nodes={nodes} edges={edges} nodeTypes={flowNodeTypes}
+          onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
+          isValidConnection={isValidConnection} connectionMode={ConnectionMode.Loose}
+          onNodeDragStart={pushHistory} onNodeDoubleClick={(_, n) => setForm({ open: true, editId: n.id })}
+          onPaneClick={deselect} deleteKeyCode={["Delete", "Backspace"]}
+          fitView fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }} minZoom={0.15} maxZoom={2.5}
+          defaultEdgeOptions={{ interactionWidth: 20 }} proOptions={{ hideAttribution: true }}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="var(--canvas-dot)" />
+          <MiniMap pannable zoomable className="!hidden md:!block" nodeColor={(n) => ((n.data as AtlasNodeData).color as string) || "var(--muted-foreground)"} maskColor="color-mix(in oklab, var(--canvas) 70%, transparent)" />
+          <Panel position="bottom-left">
+            <div className="flex flex-col gap-1 rounded-xl border bg-card p-1 shadow-node" dir="rtl">
+              <Button size="icon" variant="ghost" aria-label="تكبير" title="تكبير" onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label="تصغير" title="تصغير" onClick={() => rf.zoomOut({ duration: 200 })}><ZoomOut className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label="ملاءمة العرض" title="ملاءمة العرض" onClick={() => rf.fitView({ padding: 0.25, duration: 400, maxZoom: 1.2 })}><Maximize className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label="إلغاء التحديد" title="إلغاء التحديد" onClick={deselect}><MousePointerSquareDashed className="size-4" /></Button>
+            </div>
+          </Panel>
+        </ReactFlow>
+
+        {nodes.length === 0 && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" dir="rtl">
+            <div className="pointer-events-auto max-w-sm rounded-2xl border bg-card p-6 text-center shadow-panel">
+              <h2 className="text-lg font-bold">مساحتك فارغة</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">أضف أفكاراً وأشخاصاً وكتباً وأسئلة، ثم اسحب من النقاط على حواف أي عنصر لربطه بعنصر آخر بعلاقة ذات معنى.</p>
+              <div className="mt-4 flex justify-center gap-2">
+                <Button onClick={() => setForm({ open: true })}><Plus className="size-4" />أضف أول عنصر</Button>
+                <Button variant="outline" onClick={() => onCreate(createSampleMap())}><Sparkles className="size-4" />افتح مثالاً</Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div dir="rtl">
+          {selectedNode && <NodePanel node={selectedNode} onClose={deselect} onEdit={() => setForm({ open: true, editId: selectedNode.id })} onDuplicate={() => duplicate(selectedNode)} onDelete={() => removeNode(selectedNode.id)} />}
+          {selectedEdge && <EdgePanel edge={selectedEdge} nodes={nodes} onClose={deselect}
+            onChange={(label, color) => {
+              const cur = edges.find((e) => e.id === selectedEdge.id);
+              if (cur && String(cur.label) === label && cur.data?.["color"] === color) return;
+              pushHistory();
+              setEdges((es) => es.map((e) => e.id === selectedEdge.id ? { ...toFlowEdge({ ...toStoredEdge(e), label, color }), selected: true } : e));
+            }}
+            onReverse={() => { pushHistory(); setEdges((es) => es.map((e) => e.id === selectedEdge.id ? ({ ...e, source: e.target, target: e.source, sourceHandle: e.targetHandle ?? null, targetHandle: e.sourceHandle ?? null } as Edge) : e)); }}
+            onDelete={() => { pushHistory(); setEdges((es) => es.filter((e) => e.id !== selectedEdge.id)); }} />}
+        </div>
+      </div>
+
+      <NodeForm open={form.open} initial={editingNode} onClose={() => setForm({ open: false })} onSave={saveNode} />
+      <RelationDialog open={!!pendingConn} onCancel={() => setPendingConn(null)} onConfirm={confirmConnection} />
+    </div>
+  );
+}
