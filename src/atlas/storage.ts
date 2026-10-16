@@ -24,7 +24,7 @@ export function parseMap(raw: unknown): AtlasMap | null {
   const r = raw as any;
   if (typeof r.title !== "string" || !Array.isArray(r.nodes) || !Array.isArray(r.edges)) return null;
   const nodes: StoredNode[] = [];
-  for (const n of r.nodes as Record<string, any>[]) {
+  for (const n of r.nodes as any[]) {
     if (!n || typeof n.id !== "string" || !n.data || typeof n.data.title !== "string") return null;
     const kind = NODE_KINDS.includes(n.data.kind) ? n.data.kind : NODE_KINDS.includes(n.type) ? n.type : "custom";
     const x = Number(n.position?.x), y = Number(n.position?.y);
@@ -32,7 +32,7 @@ export function parseMap(raw: unknown): AtlasMap | null {
   }
   const ids = new Set(nodes.map((n) => n.id));
   const edges: StoredEdge[] = [];
-  for (const e of r.edges as Record<string, any>[]) {
+  for (const e of r.edges as any[]) {
     if (!e || typeof e.id !== "string" || typeof e.source !== "string" || typeof e.target !== "string") return null;
     if (!ids.has(e.source) || !ids.has(e.target)) continue; // drop dangling edges
     edges.push({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: typeof e.label === "string" ? e.label : "", color: typeof e.color === "string" ? e.color : undefined });
