@@ -160,8 +160,8 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
         const has = !!(pendingImage || imageId);
         control = (
           <div className="flex items-center gap-3">
-            <div className="flex size-20 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-              {preview ? <img src={preview} alt="معاينة" className="size-full object-cover" /> : has ? <span className="p-1 text-center text-[10px] text-muted-foreground">الصورة غير متاحة</span> : <ImagePlus className="size-6 text-muted-foreground" />}
+            <div className={`flex w-24 items-center justify-center overflow-hidden rounded-lg border bg-muted ${preview ? "" : "h-20"}`}>
+              {preview ? <img src={preview} alt="معاينة" className="block h-auto w-full" /> : has ? <span className="p-1 text-center text-[10px] text-muted-foreground">الصورة غير متاحة</span> : <ImagePlus className="size-6 text-muted-foreground" />}
             </div>
             <div className="flex flex-col gap-1.5">
               <Button type="button" size="sm" variant="outline" onClick={() => imgInput.current?.click()}>{has ? "استبدال الصورة" : "اختيار صورة"}</Button>

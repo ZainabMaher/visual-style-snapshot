@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, Panel, useReactFlow, applyNodeChanges, applyEdgeChanges,
-  ConnectionMode, MarkerType, type Node, type Edge, type NodeChange, type EdgeChange, type Connection,
+  ConnectionMode, MarkerType, getNodesBounds, getViewportForBounds, type Node, type Edge, type NodeChange, type EdgeChange, type Connection,
 } from "@xyflow/react";
 import { Maximize, MousePointerSquareDashed, Plus, ZoomIn, ZoomOut, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { nodeTypes } from "./nodes";
 import { NodeForm } from "./NodeForm";
@@ -213,6 +214,31 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     const hasFiles = nodes.some((n) => n.data.imageId || n.data.attachments?.length);
     toast.success("تم تصدير الخريطة", { description: hasFiles ? "ملاحظة: الصور والمرفقات لا تُضمَّن في ملف JSON، بل مراجعها فقط." : undefined });
   };
+  const [exporting, setExporting] = useState(false);
+  const exportPng = async () => {
+    if (!nodes.length) { toast.info("الخريطة فارغة"); return; }
+    const vpEl = document.querySelector<HTMLElement>(".react-flow__viewport");
+    if (!vpEl) return;
+    setExporting(true);
+    try {
+      const bounds = getNodesBounds(nodes);
+      const pad = 60, scale = 3;
+      const w = Math.min(Math.ceil(bounds.width + pad * 2), 6000), h = Math.min(Math.ceil(bounds.height + pad * 2), 6000);
+      const vp = getViewportForBounds(bounds, w, h, 0.05, 2, 0);
+      const bg = getComputedStyle(document.documentElement).getPropertyValue("--canvas").trim();
+      const url = await toPng(vpEl, {
+        backgroundColor: bg || "#f7f8fa", width: w, height: h, pixelRatio: scale,
+        style: { width: `${w}px`, height: `${h}px`, transform: `translate(${vp.x}px, ${vp.y}px) scale(${vp.zoom})` },
+        filter: (el) => !(el instanceof HTMLElement && el.classList?.contains("react-flow__handle")),
+      });
+      const a = document.createElement("a"); a.href = url;
+      a.download = `${title.replace(/[\\/:*?"<>|]/g, "_") || "atlas"}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast.success("تم تصدير اللوحة كصورة عالية الدقة");
+    } catch (e) {
+      console.error(e); toast.error("تعذّر تصدير الصورة");
+    } finally { setExporting(false); }
+  };
   const importJson = async (f: File) => {
     try {
       const raw = JSON.parse(await f.text());
@@ -240,7 +266,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         canUndo={past.current.length > 0} canRedo={future.current.length > 0}
         onRename={setTitle} onSwitch={onOpen} onNew={() => onCreate(createBlankMap())}
         onSample={() => onCreate(createSampleMap())} onDelete={() => onDeleted(initial.id)}
-        onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onImport={importJson} onFocusNode={focusNode} />
+        onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
 
       <div className="relative flex-1" dir="ltr">
         <ReactFlow
