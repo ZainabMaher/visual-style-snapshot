@@ -34,7 +34,7 @@ export function NodePanel({ node, onEdit, onDuplicate, onDelete, onClose }: {
   };
   return (
     <PanelShell title={K.label} onClose={onClose}>
-      {img && <img src={img} alt="" className="mb-3 max-h-48 w-full rounded-lg object-cover" />}
+      {img && <img src={img} alt="" className="mb-3 block h-auto w-full rounded-lg" />}
       <div className="flex items-start gap-2"><K.icon className="mt-1 size-4 shrink-0 text-primary" /><h3 className="text-lg font-bold leading-snug break-words">{d.title}</h3></div>
       {d.description && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{d.description}</p>}
       <dl className="mt-3 space-y-1 text-sm">

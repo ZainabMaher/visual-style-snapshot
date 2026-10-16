@@ -65,12 +65,12 @@ const BookNode = memo(({ data }: P) => {
   const Icon = KINDS.book.icon;
   return (
     <Shell className="w-36">
-      <div className={`relative overflow-hidden ${img ? "" : "h-52"}`} style={{ background: c }} data-r="1" data-x=" rounded-e-md rounded-s-sm shadow-node" style={{ background: c }}>
+      <div className={`relative overflow-hidden rounded-e-md rounded-s-sm shadow-node ${img ? "" : "h-52"}`} style={{ background: c }}>
         <div className="absolute inset-y-0 start-0 w-3 bg-foreground/25" />
         <div className="absolute inset-y-0 start-3 w-px bg-card/30" />
         {img ? (
           <>
-            <img src={img} alt={data.title} className="absolute inset-0 size-full object-cover" />
+            <img src={img} alt={data.title} className="block h-auto w-full" />
             <div className="absolute inset-x-0 bottom-0 bg-foreground/70 p-2 ps-5 text-xs font-bold leading-snug text-card break-words">{data.title}</div>
           </>
         ) : (
@@ -90,9 +90,9 @@ const IdeaNode = memo(({ data }: P) => {
   const img = useFileUrl(data.imageId);
   const c = color(data); const Icon = KINDS.idea.icon;
   return (
-    <Shell className="w-56 overflow-visible rounded-xl border bg-card shadow-node">
+    <Shell className="w-56 overflow-hidden rounded-xl border bg-card shadow-node">
       <div className="h-1.5 rounded-t-xl" style={{ background: c }} />
-      {img && <img src={img} alt="" className="h-24 w-full object-cover" />}
+      {img && <img src={img} alt="" className="block h-auto w-full" />}
       <div className="p-3">
         <div className="flex items-start gap-2">
           <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ background: `${c}18`, color: c }}><Icon className="size-4" /></span>
@@ -125,7 +125,7 @@ const ProjectNode = memo(({ data }: P) => {
       <div className="absolute top-0 start-0 h-5 w-24 rounded-t-lg" style={{ background: c }} />
       <div className="relative rounded-xl rounded-ss-none border-t-4 bg-card p-3 shadow-node" style={{ borderColor: c }}>
         <div className="flex items-center gap-2"><Icon className="size-4 shrink-0" style={{ color: c }} /><div className="text-sm font-bold break-words">{data.title}</div></div>
-        {img && <img src={img} alt="" className="mt-2 h-20 w-full rounded-md object-cover" />}
+        {img && <img src={img} alt="" className="mt-2 block h-auto w-full rounded-md" />}
         <Desc text={data.description} />
         {data.status && <span className="mt-2 inline-block rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">{data.status}</span>}
         <Meta d={data} />
