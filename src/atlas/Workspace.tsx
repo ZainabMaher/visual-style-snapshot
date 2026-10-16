@@ -12,6 +12,7 @@ import { NodeForm } from "./NodeForm";
 import { RelationDialog } from "./RelationDialog";
 import { EdgePanel, NodePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
+import { BoardSettingsBar, useBoardPrefs } from "./BoardSettings";
 import { RELATION_COLORS } from "./config";
 import { createSampleMap } from "./sample";
 import { createBlankMap, deleteMap, getCurrentId, loadIndex, loadMap, parseMap, saveMap, setCurrentId, uid } from "./storage";
@@ -214,6 +215,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     const hasFiles = nodes.some((n) => n.data.imageId || n.data.attachments?.length);
     toast.success("تم تصدير الخريطة", { description: hasFiles ? "ملاحظة: الصور والمرفقات لا تُضمَّن في ملف JSON، بل مراجعها فقط." : undefined });
   };
+  const [prefs, updatePrefs] = useBoardPrefs();
   const [exporting, setExporting] = useState(false);
   const exportPng = async () => {
     if (!nodes.length) { toast.info("الخريطة فارغة"); return; }
@@ -270,7 +272,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
 
       <div className="relative flex-1" dir="ltr">
         <ReactFlow
-          nodes={nodes} edges={edges} nodeTypes={flowNodeTypes}
+          nodes={nodes} edges={edges} nodeTypes={flowNodeTypes} colorMode={prefs.theme}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
           isValidConnection={isValidConnection} connectionMode={ConnectionMode.Loose}
           onNodeDragStart={pushHistory} onNodeDoubleClick={(_, n) => setForm({ open: true, editId: n.id })}
@@ -278,8 +280,11 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
           fitView fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }} minZoom={0.15} maxZoom={2.5}
           defaultEdgeOptions={{ interactionWidth: 20 }} proOptions={{ hideAttribution: true }}
         >
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1.4} color="var(--canvas-dot)" />
-          <MiniMap pannable zoomable className="!hidden md:!block" nodeColor={(n) => ((n.data as AtlasNodeData).color as string) || "var(--muted-foreground)"} maskColor="color-mix(in oklab, var(--canvas) 70%, transparent)" />
+          {prefs.background !== "none" && <Background key={prefs.background}
+            variant={prefs.background === "lines" ? BackgroundVariant.Lines : prefs.background === "cross" ? BackgroundVariant.Cross : BackgroundVariant.Dots}
+            gap={prefs.background === "dots" ? 22 : 28} size={prefs.background === "cross" ? 6 : 1.4} color="var(--canvas-dot)" />}
+          <Panel position="bottom-center"><BoardSettingsBar prefs={prefs} update={updatePrefs} /></Panel>
+          {prefs.minimap && <MiniMap pannable zoomable className="!hidden md:!block" nodeColor={(n) => ((n.data as AtlasNodeData).color as string) || "var(--muted-foreground)"} maskColor="color-mix(in oklab, var(--canvas) 70%, transparent)" />}
           <Panel position="bottom-left">
             <div className="flex flex-col gap-1 rounded-xl border bg-card p-1 shadow-node" dir="rtl">
               <Button size="icon" variant="ghost" aria-label="تكبير" title="تكبير" onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="size-4" /></Button>
