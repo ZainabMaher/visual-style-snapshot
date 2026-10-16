@@ -34,7 +34,7 @@ function Shell({ children, className = "" }: { children: ReactNode; className?: 
   return <div dir="rtl" className={`relative ${className}`}><Handles />{children}</div>;
 }
 
-const Desc = ({ text, lines = 3 }: { text?: string; lines?: number }) =>
+const Desc = ({ text, lines = 3 }: { text?: string | undefined; lines?: number }) =>
   text ? <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-words" style={{ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{text}</p> : null;
 
 const PersonNode = memo(({ data }: P) => {
