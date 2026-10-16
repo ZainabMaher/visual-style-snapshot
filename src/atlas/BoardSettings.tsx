@@ -25,7 +25,7 @@ export function useBoardPrefs() {
 }
 
 const BG: { v: BgStyle; label: string }[] = [
-  { v: "dots", label: "نقاط" }, { v: "lines", label: "شبكة" }, { v: "cross", label: "علامات +" }, { v: "none", label: "سادة" },
+  { v: "dots", label: "نقاط" }, { v: "lines", label: "شبكة" }, { v: "cross", label: "تقاطع" }, { v: "none", label: "سادة" },
 ];
 
 const dot = "flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground";
