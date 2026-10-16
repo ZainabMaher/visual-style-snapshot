@@ -183,7 +183,7 @@ const ResourceNode = memo(({ data }: P) => {
 });
 
 const CustomNode = memo(({ data }: P) => {
-  const c = color(data); const Icon = CUSTOM_ICONS[data.icon || "shapes"] || CUSTOM_ICONS.shapes;
+  const c = color(data); const Icon = CUSTOM_ICONS[data.icon || "shapes"] || KINDS.custom.icon;
   return (
     <Shell className="w-52 rounded-2xl p-3 shadow-node" >
       <div className="absolute inset-0 rounded-2xl border-2 bg-card" style={{ borderColor: `${c}55` }} />

@@ -21,7 +21,7 @@ export const setCurrentId = (id: string) => { try { localStorage.setItem(CURRENT
 /** Validates & normalises unknown data into a map. Returns null if not a valid map. */
 export function parseMap(raw: unknown): AtlasMap | null {
   if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
+  const r = raw as any;
   if (typeof r.title !== "string" || !Array.isArray(r.nodes) || !Array.isArray(r.edges)) return null;
   const nodes: StoredNode[] = [];
   for (const n of r.nodes as Record<string, any>[]) {
