@@ -20,7 +20,7 @@ type ANode = Node<AtlasNodeData>;
 const toFlowEdge = (e: StoredEdge): Edge => {
   const color: string = e.color || RELATION_COLORS[0]!;
   return {
-    id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
+    id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null,
     label: e.label, data: { color }, style: { stroke: color, strokeWidth: 1.75 },
     markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
     labelBgPadding: [6, 3], labelBgBorderRadius: 6, labelStyle: { fill: color },
