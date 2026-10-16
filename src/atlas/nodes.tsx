@@ -90,7 +90,7 @@ const IdeaNode = memo(({ data }: P) => {
   const img = useFileUrl(data.imageId);
   const c = color(data); const Icon = KINDS.idea.icon;
   return (
-    <Shell className="w-56 overflow-hidden rounded-xl border bg-card shadow-node">
+    <Shell className="w-56 rounded-xl border bg-card shadow-node">
       <div className="h-1.5 rounded-t-xl" style={{ background: c }} />
       {img && <img src={img} alt="" className="block h-auto w-full" />}
       <div className="p-3">

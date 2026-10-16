@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, ChevronDown, CloudOff, Download, FilePlus2, Loader2, Map as MapIcon, Pencil, Plus, Redo2, Search, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
+import { Check, ChevronDown, CloudOff, ImageDown, Download, FilePlus2, Loader2, Map as MapIcon, Pencil, Plus, Redo2, Search, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,7 +13,7 @@ interface Props {
   nodes: Node<AtlasNodeData>[];
   canUndo: boolean; canRedo: boolean;
   onRename: (t: string) => void; onSwitch: (id: string) => void; onNew: () => void; onSample: () => void; onDelete: () => void;
-  onAdd: () => void; onUndo: () => void; onRedo: () => void; onExport: () => void; onImport: (f: File) => void;
+  onAdd: () => void; onUndo: () => void; onRedo: () => void; onExport: () => void; onExportPng: () => void; exportingPng: boolean; onImport: (f: File) => void;
   onFocusNode: (id: string) => void;
 }
 
@@ -81,6 +81,7 @@ export function Toolbar(p: Props) {
       <div className="flex items-center gap-1">
         <Button size="icon" variant="ghost" aria-label="تراجع" title="تراجع (Ctrl+Z)" disabled={!p.canUndo} onClick={p.onUndo}><Undo2 className="size-4 -scale-x-100" /></Button>
         <Button size="icon" variant="ghost" aria-label="إعادة" title="إعادة (Ctrl+Y)" disabled={!p.canRedo} onClick={p.onRedo}><Redo2 className="size-4 -scale-x-100" /></Button>
+        <Button size="icon" variant="ghost" aria-label="تصدير كصورة" title="تصدير اللوحة كصورة PNG عالية الدقة" disabled={p.exportingPng} onClick={p.onExportPng}>{p.exportingPng ? <Loader2 className="size-4 animate-spin" /> : <ImageDown className="size-4" />}</Button>
         <Button size="icon" variant="ghost" aria-label="تصدير JSON" title="تصدير JSON" onClick={p.onExport}><Download className="size-4" /></Button>
         <Button size="icon" variant="ghost" aria-label="استيراد JSON" title="استيراد JSON" onClick={() => fileRef.current?.click()}><Upload className="size-4" /></Button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) p.onImport(f); e.target.value = ""; }} />
