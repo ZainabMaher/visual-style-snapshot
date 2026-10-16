@@ -18,7 +18,7 @@ import type { AtlasMap, AtlasNodeData, MapMeta, SaveStatus, StoredEdge } from ".
 
 type ANode = Node<AtlasNodeData>;
 const toFlowEdge = (e: StoredEdge): Edge => {
-  const color = e.color || RELATION_COLORS[0];
+  const color: string = e.color || RELATION_COLORS[0]!;
   return {
     id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
     label: e.label, data: { color }, style: { stroke: color, strokeWidth: 1.75 },
@@ -286,7 +286,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
               pushHistory();
               setEdges((es) => es.map((e) => e.id === selectedEdge.id ? { ...toFlowEdge({ ...toStoredEdge(e), label, color }), selected: true } : e));
             }}
-            onReverse={() => { pushHistory(); setEdges((es) => es.map((e) => e.id === selectedEdge.id ? { ...e, source: e.target, target: e.source, sourceHandle: e.targetHandle, targetHandle: e.sourceHandle } : e)); }}
+            onReverse={() => { pushHistory(); setEdges((es) => es.map((e) => e.id === selectedEdge.id ? ({ ...e, source: e.target, target: e.source, sourceHandle: e.targetHandle ?? null, targetHandle: e.sourceHandle ?? null } as Edge) : e)); }}
             onDelete={() => { pushHistory(); setEdges((es) => es.filter((e) => e.id !== selectedEdge.id)); }} />}
         </div>
       </div>
