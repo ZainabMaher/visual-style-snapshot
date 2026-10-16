@@ -66,18 +66,18 @@ const BookNode = memo(({ data }: P) => {
   return (
     <Shell className="w-36">
       <div className={`relative overflow-hidden rounded-e-md rounded-s-sm shadow-node ${img ? "" : "h-52"}`} style={{ background: c }}>
-        <div className="absolute inset-y-0 start-0 w-3 bg-foreground/25" />
-        <div className="absolute inset-y-0 start-3 w-px bg-card/30" />
+        <div className="absolute inset-y-0 start-0 w-3 bg-scrim/25" />
+        <div className="absolute inset-y-0 start-3 w-px bg-on-color/30" />
         {img ? (
           <>
             <img src={img} alt={data.title} className="block h-auto w-full" />
-            <div className="absolute inset-x-0 bottom-0 bg-foreground/70 p-2 ps-5 text-xs font-bold leading-snug text-card break-words">{data.title}</div>
+            <div className="absolute inset-x-0 bottom-0 bg-scrim/70 p-2 ps-5 text-xs font-bold leading-snug text-on-color break-words">{data.title}</div>
           </>
         ) : (
-          <div className="flex h-full flex-col items-center justify-between p-3 ps-6 text-center text-card">
+          <div className="flex h-full flex-col items-center justify-between p-3 ps-6 text-center text-on-color">
             <Icon className="size-5 opacity-70" />
             <div className="text-sm font-extrabold leading-snug break-words" style={{ display: "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{data.title}</div>
-            <div className="w-full border-t border-card/30 pt-1 text-[11px] opacity-85 break-words">{data.author || " "}</div>
+            <div className="w-full border-t border-on-color/30 pt-1 text-[11px] opacity-85 break-words">{data.author || " "}</div>
           </div>
         )}
       </div>
@@ -109,7 +109,7 @@ const QuestionNode = memo(({ data }: P) => {
   const c = color(data);
   return (
     <Shell className="w-56 rounded-3xl border-2 border-dashed bg-card p-4 shadow-node" >
-      <div className="absolute -top-4 start-4 flex size-8 items-center justify-center rounded-full text-lg font-black text-card" style={{ background: c }}>؟</div>
+      <div className="absolute -top-4 start-4 flex size-8 items-center justify-center rounded-full text-lg font-black text-on-color" style={{ background: c }}>؟</div>
       <div className="pt-2 text-sm font-bold leading-snug break-words" style={{ color: c }}>{data.title}</div>
       <Desc text={data.description} />
       <Meta d={data} />
@@ -142,7 +142,7 @@ const GoalNode = memo(({ data }: P) => {
       <div className="flex size-12 items-center justify-center rounded-full border-4" style={{ borderColor: `${c}40`, color: c }}><Icon className="size-6" /></div>
       <div className="mt-2 text-sm font-bold leading-snug break-words">{data.title}</div>
       <Desc text={data.description} lines={2} />
-      {data.status && <span className="mt-2 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: done ? c : `${c}18`, color: done ? "var(--card)" : c }}>{data.status}</span>}
+      {data.status && <span className="mt-2 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: done ? c : `${c}18`, color: done ? "var(--on-color)" : c }}>{data.status}</span>}
     </Shell>
   );
 });
@@ -167,7 +167,7 @@ const ProblemNode = memo(({ data }: P) => {
       <div className="absolute inset-y-0 start-0 w-1 rounded-s-xl" style={{ background: c }} />
       <div className="flex items-start gap-2"><Icon className="mt-0.5 size-4 shrink-0" style={{ color: c }} /><div className="text-sm font-bold leading-snug break-words">{data.title}</div></div>
       <Desc text={data.description} />
-      {data.priority && <span className="mt-2 inline-block rounded px-2 py-0.5 text-[11px] font-bold text-card" style={{ background: PRIO_COLOR[data.priority] || c }}>أولوية {data.priority}</span>}
+      {data.priority && <span className="mt-2 inline-block rounded px-2 py-0.5 text-[11px] font-bold text-on-color" style={{ background: PRIO_COLOR[data.priority] || c }}>أولوية {data.priority}</span>}
     </Shell>
   );
 });
@@ -195,7 +195,7 @@ const CustomNode = memo(({ data }: P) => {
       <div className="absolute inset-0 rounded-2xl border-2 bg-card" style={{ borderColor: `${c}55` }} />
       <div className="relative">
         <div className="flex items-center gap-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl text-card" style={{ background: c }}><Icon className="size-4" /></span>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl text-on-color" style={{ background: c }}><Icon className="size-4" /></span>
           <div className="text-sm font-bold leading-snug break-words">{data.title}</div>
         </div>
         <Desc text={data.description} />
