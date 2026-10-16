@@ -26,7 +26,7 @@ const toFlowEdge = (e: StoredEdge): Edge => {
     labelBgPadding: [6, 3], labelBgBorderRadius: 6, labelStyle: { fill: color },
   };
 };
-const toStoredEdge = (e: Edge): StoredEdge => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: String(e.label ?? ""), color: e.data?.color as string | undefined });
+const toStoredEdge = (e: Edge): StoredEdge => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: String(e.label ?? ""), ...(e.data?.["color"] ? { color: e.data["color"] as string } : {}) });
 
 /** Bootstraps map list & current map; never overwrites existing user data. */
 function bootstrap(): { maps: MapMeta[]; map: AtlasMap } {
@@ -282,7 +282,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
           {selectedEdge && <EdgePanel edge={selectedEdge} nodes={nodes} onClose={deselect}
             onChange={(label, color) => {
               const cur = edges.find((e) => e.id === selectedEdge.id);
-              if (cur && String(cur.label) === label && cur.data?.color === color) return;
+              if (cur && String(cur.label) === label && cur.data?.["color"] === color) return;
               pushHistory();
               setEdges((es) => es.map((e) => e.id === selectedEdge.id ? { ...toFlowEdge({ ...toStoredEdge(e), label, color }), selected: true } : e));
             }}

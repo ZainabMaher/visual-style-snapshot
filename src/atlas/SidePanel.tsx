@@ -60,7 +60,7 @@ export function EdgePanel({ edge, nodes, onChange, onReverse, onDelete, onClose 
 }) {
   const [label, setLabel] = useState(String(edge.label ?? ""));
   useEffect(() => setLabel(String(edge.label ?? "")), [edge.id]);
-  const color = (edge.data?.color as string) || RELATION_COLORS[0];
+  const color = (edge.data?.["color"] as string) || RELATION_COLORS[0];
   const name = (id: string) => nodes.find((n) => n.id === id)?.data.title ?? "؟";
   return (
     <PanelShell title="علاقة" onClose={onClose}>

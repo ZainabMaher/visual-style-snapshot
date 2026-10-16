@@ -29,7 +29,7 @@ export interface StoredNode { id: string; type: NodeKind; position: { x: number;
 export interface StoredEdge {
   id: string; source: string; target: string;
   sourceHandle?: string | null; targetHandle?: string | null;
-  label: string; color?: string;
+  label: string; color?: string | undefined;
 }
 export interface AtlasMap {
   id: string; title: string; createdAt: number; updatedAt: number;

@@ -96,7 +96,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
     setSaving(true);
     try {
       const keys = new Set(fields.map((f) => f.key));
-      const data: AtlasNodeData = { kind, title: values.title.trim() };
+      const data: AtlasNodeData = { kind, title: (values["title"] ?? "").trim() };
       for (const k of STRING_KEYS) if (k !== "title" && keys.has(k) && values[k]?.trim()) (data as any)[k] = values[k].trim();
 
       if (keys.has("imageId")) {
@@ -142,7 +142,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
           <div className="flex flex-wrap gap-2">
             {PALETTE.map((c) => (
               <button type="button" key={c} aria-label={`اللون ${c}`} onClick={() => set("color", c)}
-                className={`size-7 rounded-full border-2 transition ${(values.color || KINDS[kind].defaultColor) === c ? "border-foreground scale-110" : "border-card"}`} style={{ background: c }} />
+                className={`size-7 rounded-full border-2 transition ${(values["color"] || KINDS[kind].defaultColor) === c ? "border-foreground scale-110" : "border-card"}`} style={{ background: c }} />
             ))}
           </div>
         ); break;
@@ -151,7 +151,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(CUSTOM_ICONS).map(([k, I]) => (
               <button type="button" key={k} aria-label={k} onClick={() => set("icon", k)}
-                className={`flex size-9 items-center justify-center rounded-lg border transition ${(values.icon || "shapes") === k ? "border-primary bg-accent text-accent-foreground" : "bg-card hover:bg-secondary"}`}><I className="size-4" /></button>
+                className={`flex size-9 items-center justify-center rounded-lg border transition ${(values["icon"] || "shapes") === k ? "border-primary bg-accent text-accent-foreground" : "bg-card hover:bg-secondary"}`}><I className="size-4" /></button>
             ))}
           </div>
         ); break;
