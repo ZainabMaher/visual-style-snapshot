@@ -244,7 +244,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     if (!vpEl) return;
     setExporting(true);
     try {
-      const bounds = getNodesBounds(nodes);
+      const bounds = getNodesBounds(nodes.map(n => { if (n.data.kind !== "floatingImage" || !n.data.rotation) return n; const angle = n.data.rotation * Math.PI / 180; const width = n.width ?? 360, height = n.height ?? 180; const rotatedWidth = Math.abs(width * Math.cos(angle)) + Math.abs(height * Math.sin(angle)); const rotatedHeight = Math.abs(width * Math.sin(angle)) + Math.abs(height * Math.cos(angle)); return { ...n, position: { x: n.position.x + (width - rotatedWidth) / 2, y: n.position.y + (height - rotatedHeight) / 2 }, measured: { width: rotatedWidth, height: rotatedHeight } }; }));
       const pad = 60, scale = 3;
       const w = Math.min(Math.ceil(bounds.width + pad * 2), 6000), h = Math.min(Math.ceil(bounds.height + pad * 2), 6000);
       const vp = getViewportForBounds(bounds, w, h, 0.05, 2, 0);
@@ -292,7 +292,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         onShape={addShape} onImage={addImage} onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
 
       <div className="relative min-h-0 flex-1" dir="ltr" onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); const position = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }); Array.from(e.dataTransfer.files).forEach((file, i) => void addImage(file, { x: position.x + i * 24, y: position.y + i * 24 })); }}>
-        <ReactFlow className="isolate"
+        <div className="absolute inset-0 isolate z-0"><ReactFlow
           nodes={nodes} edges={edges.map(e => ({ ...e, label: prefs.labels ? e.data?.["label"] as string : undefined }))} nodeTypes={flowNodeTypes} colorMode={prefs.theme}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
           isValidConnection={isValidConnection} connectionMode={ConnectionMode.Loose}
@@ -314,7 +314,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
               <Button size="icon" variant="ghost" aria-label={t("إلغاء التحديد")} title={t("إلغاء التحديد")} onClick={deselect}><MousePointerSquareDashed className="size-4" /></Button>
             </div>
           </Panel>
-        </ReactFlow>
+        </ReactFlow></div>
 
         {nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" dir={dir}>

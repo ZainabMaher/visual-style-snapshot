@@ -219,7 +219,7 @@ export function t(key: string): string { return activeLanguage === "en" ? transl
 const LocaleContext = createContext({ language: "ar" as Language, dir: "rtl" as "rtl" | "ltr", setLanguage: (_: Language) => {} });
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("ar");
-  useEffect(() => { const saved = localStorage.getItem("atlas:language"); if (saved === "en") { activeLanguage = saved; setLanguageState(saved); } }, []);
+  useEffect(() => { try { const saved = localStorage.getItem("atlas:language"); const next = saved === "en" ? "en" : "ar"; activeLanguage = next; setLanguageState(next); } catch {} }, []);
   const setLanguage = (next: Language) => { activeLanguage = next; setLanguageState(next); try { localStorage.setItem("atlas:language", next); } catch {} };
   useEffect(() => { document.documentElement.lang = language; document.documentElement.dir = language === "ar" ? "rtl" : "ltr"; }, [language]);
   return <LocaleContext.Provider value={{ language, dir: language === "ar" ? "rtl" : "ltr", setLanguage }}>{children}</LocaleContext.Provider>;
