@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { t, useLocale } from "./i18n";
 import { relationshipTypes, normalizeRelationship } from "./relationships";
-import { isValidUrl } from "./config";
+import { isValidUrl, RELATION_PRESETS } from "./config";
 import type { StoredEdge } from "./types";
 export function RelationshipEditor({ initial, onSave, onCancel, onDirty }: { initial: StoredEdge; onSave: (edge: StoredEdge) => void; onCancel: () => void; onDirty?: (dirty: boolean) => void }) {
   const { dir } = useLocale();
@@ -20,6 +20,7 @@ export function RelationshipEditor({ initial, onSave, onCancel, onDirty }: { ini
     {select("relationshipType", "نوع العلاقة", relationshipTypes)}
     {select("direction", "الاتجاه", { directed: "موجّهة", bidirectional: "ثنائية الاتجاه", undirected: "غير موجّهة" })}
     <label className="block space-y-1 text-sm font-semibold">{t("وصف العلاقة")}<Input aria-label={t("وصف العلاقة")} value={draft.label} onChange={e => update("label", e.target.value)} /></label>
+    <div className="flex flex-wrap gap-1">{RELATION_PRESETS.map(preset => <Button key={preset} variant="outline" size="sm" onClick={() => update("label", t(preset))}>{t(preset)}</Button>)}</div>
     {([['explanation', 'الشرح'], ['example', 'مثال'], ['notes', 'ملاحظات']] as const).map(([key, label]) => <label key={key} className="block space-y-1 text-sm font-semibold">{t(label)}<Textarea aria-label={t(label)} rows={2} value={draft[key] ?? ""} onChange={e => update(key, e.target.value)} /></label>)}
     <label className="block space-y-1 text-sm font-semibold">{t("رابط مرجعي")}<Input dir="ltr" aria-label={t("رابط مرجعي")} value={draft.sourceUrl ?? ""} onChange={e => { update("sourceUrl", e.target.value); setError(""); }} /></label>
     <label className="block space-y-1 text-sm font-semibold">{t("القوة / الثقة")}<Input type="number" min={0} max={100} aria-label={t("القوة / الثقة")} value={draft.confidence ?? ""} onChange={e => update("confidence", e.target.value === "" ? undefined : Math.max(0, Math.min(100, Number(e.target.value))))} /></label>
