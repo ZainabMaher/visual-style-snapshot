@@ -1,3 +1,4 @@
+import { shapes } from "./CanvasElements";
 import { t, useLocale } from "./i18n";
 import { useRef, useState } from "react";
 import { Check, ChevronDown, CloudOff, ImageDown, Download, FilePlus2, Loader2, Map as MapIcon, Pencil, Plus, Redo2, Search, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { Node } from "@xyflow/react";
-import type { AtlasNodeData, MapMeta, SaveStatus } from "./types";
+import type { ShapeKind, NodeKind, AtlasNodeData, MapMeta, SaveStatus } from "./types";
 import { KINDS, SEARCH_KEYS } from "./config";
 
 interface Props {
@@ -15,15 +16,17 @@ interface Props {
   canUndo: boolean; canRedo: boolean;
   onRename: (t: string) => void; onSwitch: (id: string) => void; onNew: () => void; onSample: () => void; onDelete: () => void;
   onAdd: () => void; onUndo: () => void; onRedo: () => void; onExport: () => void; onExportPng: () => void; exportingPng: boolean; onImport: (f: File) => void;
+  onShape: (shape: ShapeKind) => void; onImage: (file: File) => void;
   onFocusNode: (id: string) => void;
 }
 
 export function Toolbar(p: Props) {
-  const { dir } = useLocale();
+  const { dir, language, setLanguage } = useLocale();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(p.title);
   const [q, setQ] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
+  const imageRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const query = q.trim().toLowerCase();
@@ -66,13 +69,18 @@ export function Toolbar(p: Props) {
       <Button size="sm" variant="outline" onClick={p.onNew} className="hidden md:inline-flex"><FilePlus2 className="size-4" />{t("خريطة جديدة")}</Button>
       <Button size="sm" onClick={p.onAdd}><Plus className="size-4" />{t("إضافة عنصر")}</Button>
 
+      <DropdownMenu dir={dir}><DropdownMenuTrigger asChild><Button variant="outline" size="sm">{t("شكل")}<ChevronDown className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent>{Object.entries(shapes).map(([key, label]) => <DropdownMenuItem key={key} onSelect={() => p.onShape(key as ShapeKind)}>{t(label)}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+      <Button variant="outline" size="sm" onClick={() => imageRef.current?.click()}><Upload className="size-4" />{t("صورة مستقلة")}</Button>
+      <input ref={imageRef} aria-label={t("صورة مستقلة")} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { const file = e.target.files?.[0]; if (file) p.onImage(file); e.target.value = ""; }} />
+      <Button variant="ghost" size="sm" aria-label={language === "ar" ? "English" : "العربية"} onClick={() => setLanguage(language === "ar" ? "en" : "ar")}>{language === "ar" ? "EN" : "عربي"}</Button>
+
       <div className="relative order-last w-full sm:order-none sm:w-56 sm:ms-auto">
         <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ابحث في الخريطة...")} className="h-8 ps-8" aria-label={t("بحث")}
           onKeyDown={(e) => { if (e.key === "Enter" && results[0]) { p.onFocusNode(results[0].id); setQ(""); } if (e.key === "Escape") setQ(""); }} />
         {query && (
           <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border bg-popover shadow-panel">
-            {results.length ? results.map((n) => { const I = KINDS[n.data.kind].icon; return (
+            {results.length ? results.map((n) => { const I = (KINDS[n.data.kind as NodeKind] ?? KINDS.custom).icon; return (
               <button key={n.id} onClick={() => { p.onFocusNode(n.id); setQ(""); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-secondary">
                 <I className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{n.data.title}</span>
               </button>); }) : <div className="px-3 py-2 text-sm text-muted-foreground">{t("لا توجد نتائج")}</div>}

@@ -5,9 +5,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 
 export type BgStyle = "dots" | "lines" | "cross" | "none";
-export interface BoardPrefs { theme: "light" | "dark"; background: BgStyle; minimap: boolean }
+export interface BoardPrefs { theme: "light" | "dark"; background: BgStyle; minimap: boolean; labels: boolean }
 const KEY = "atlas:settings";
-const DEFAULTS: BoardPrefs = { theme: "light", background: "dots", minimap: true };
+const DEFAULTS: BoardPrefs = { theme: "light", background: "dots", minimap: true, labels: true };
 
 export function useBoardPrefs() {
   const [prefs, setPrefs] = useState<BoardPrefs>(DEFAULTS);
@@ -58,6 +58,7 @@ export function BoardSettingsBar({ prefs, update }: { prefs: BoardPrefs; update:
           <label className="mt-4 flex items-center justify-between text-sm font-semibold">
             {t("الخريطة المصغّرة")} <Switch checked={prefs.minimap} onCheckedChange={(v) => update({ minimap: v })} />
           </label>
+          <label className="mt-3 flex items-center justify-between text-sm font-semibold">{t("إظهار تسميات العلاقات")} <Switch checked={prefs.labels} onCheckedChange={labels => update({ labels })} /></label>
           <label className="mt-3 flex items-center justify-between text-sm font-semibold">
             {t("الوضع الداكن")} <Switch checked={prefs.theme === "dark"} onCheckedChange={(v) => update({ theme: v ? "dark" : "light" })} />
           </label>

@@ -1,3 +1,5 @@
+import { RelationshipEditor } from "./RelationshipEditor";
+import { toStoredEdge } from "./relationships";
 import { t, useLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import type { Edge, Node } from "@xyflow/react";
@@ -5,7 +7,7 @@ import { Copy, ExternalLink, Paperclip, Pencil, Repeat, Trash2, X } from "lucide
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { KINDS, RELATION_COLORS, RELATION_PRESETS } from "./config";
-import type { AtlasNodeData } from "./types";
+import type { AtlasNodeData, NodeKind, StoredEdge } from "./types";
 import { getFile } from "./storage";
 import { useFileUrl } from "./useFileUrl";
 
@@ -28,11 +30,11 @@ export function NodePanel({ node, onEdit, onDuplicate, onDelete, onClose }: {
   node: Node<AtlasNodeData>; onEdit: () => void; onDuplicate: () => void; onDelete: () => void; onClose: () => void;
 }) {
   const { dir } = useLocale();
-  const d = node.data; const K = KINDS[d.kind];
+  const d = node.data; const K = KINDS[d.kind as NodeKind];
   const img = useFileUrl(d.imageId);
   const open = async (id: string) => {
     const b = await getFile(id).catch(() => undefined);
-    if (!b) return alert("الملف غير متاح في هذا المتصفح");
+    if (!b) return alert(t("الملف غير متاح في هذا المتصفح"));
     window.open(URL.createObjectURL(b), "_blank");
   };
   return (
@@ -59,29 +61,13 @@ export function NodePanel({ node, onEdit, onDuplicate, onDelete, onClose }: {
 }
 
 export function EdgePanel({ edge, nodes, onChange, onReverse, onDelete, onClose }: {
-  edge: Edge; nodes: Node<AtlasNodeData>[]; onChange: (label: string, color?: string) => void; onReverse: () => void; onDelete: () => void; onClose: () => void;
+  edge: Edge; nodes: Node<AtlasNodeData>[]; onChange: (edge: StoredEdge) => void; onReverse: () => void; onDelete: () => void; onClose: () => void;
 }) {
-  const { dir } = useLocale();
-  const [label, setLabel] = useState(String(edge.label ?? ""));
-  useEffect(() => setLabel(String(edge.label ?? "")), [edge.id]);
-  const color = (edge.data?.["color"] as string) || RELATION_COLORS[0];
-  const name = (id: string) => nodes.find((n) => n.id === id)?.data.title ?? "؟";
-  return (
-    <PanelShell title={t("علاقة")} onClose={onClose}>
-      <p className="text-sm"><b>{name(edge.source)}</b> <span className="text-muted-foreground">←</span> <b>{name(edge.target)}</b></p>
-      <label className="mt-3 block text-sm font-semibold" htmlFor="edge-label">{t("وصف العلاقة")}</label>
-      <Input id="edge-label" className="mt-1" value={label} onChange={(e) => setLabel(e.target.value)} onBlur={() => onChange(label.trim(), color)} onKeyDown={(e) => e.key === "Enter" && onChange(label.trim(), color)} />
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {RELATION_PRESETS.map((p) => <button key={p} onClick={() => { setLabel(p); onChange(p, color); }} className="rounded-full border px-2.5 py-0.5 text-xs font-semibold hover:bg-secondary">{p}</button>)}
-      </div>
-      <div className="mt-3 text-sm font-semibold">{t("اللون")}</div>
-      <div className="mt-1 flex gap-2">
-        {RELATION_COLORS.map((c) => <button key={c} aria-label={`لون ${c}`} onClick={() => onChange(label.trim(), c)} className={`size-6 rounded-full border-2 ${c === color ? "border-foreground" : "border-card"}`} style={{ background: c }} />)}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={onReverse}><Repeat className="size-4" />{t("عكس الاتجاه")}</Button>
-        <Button size="sm" variant="outline" className="text-destructive" onClick={onDelete}><Trash2 className="size-4" />{t("حذف العلاقة")}</Button>
-      </div>
-    </PanelShell>
-  );
+  useLocale();
+  const name = (id: string) => nodes.find(n => n.id === id)?.data.title ?? "?";
+  return <PanelShell title={t("علاقة")} onClose={onClose}>
+    <p className="mb-3 text-sm break-words">{name(edge.source)} ↔ {name(edge.target)}</p>
+    <RelationshipEditor key={edge.id + String(edge.data?.updatedAt)} initial={toStoredEdge(edge)} onSave={onChange} onCancel={onClose} />
+    <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={onReverse}><Repeat className="size-4" />{t("عكس الاتجاه")}</Button><Button variant="outline" size="sm" className="text-destructive" onClick={onDelete}><Trash2 className="size-4" />{t("حذف العلاقة")}</Button></div>
+  </PanelShell>;
 }
