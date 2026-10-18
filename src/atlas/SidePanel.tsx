@@ -16,7 +16,7 @@ const LABELS: Record<string, string> = { role: t("الدور"), author: t("ال�
 function PanelShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const { dir } = useLocale();
   return (
-    <aside className="absolute inset-x-2 bottom-2 z-10 max-h-[55vh] overflow-y-auto rounded-2xl border bg-card p-4 shadow-panel md:inset-x-auto md:bottom-auto md:top-3 md:start-3 md:max-h-[calc(100%-1.5rem)] md:w-80 animate-in fade-in slide-in-from-right-2">
+    <aside className="absolute inset-x-2 bottom-2 z-30 max-h-[55vh] overflow-y-auto rounded-2xl border bg-card p-4 shadow-panel md:inset-x-auto md:bottom-auto md:top-3 md:start-3 md:max-h-[calc(100%-1.5rem)] md:w-80 animate-in fade-in slide-in-from-right-2">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-bold text-muted-foreground">{title}</h2>
         <Button size="icon" variant="ghost" aria-label={t("إلغاء التحديد")} onClick={onClose}><X className="size-4" /></Button>
@@ -64,10 +64,12 @@ export function EdgePanel({ edge, nodes, onChange, onReverse, onDelete, onClose 
   edge: Edge; nodes: Node<AtlasNodeData>[]; onChange: (edge: StoredEdge) => void; onReverse: () => void; onDelete: () => void; onClose: () => void;
 }) {
   useLocale();
+  const [dirty, setDirty] = useState(false);
+  const close = () => { if (!dirty || window.confirm(t("هل تريد تجاهل التعديلات غير المحفوظة؟"))) onClose(); };
   const name = (id: string) => nodes.find(n => n.id === id)?.data.title ?? "?";
-  return <PanelShell title={t("علاقة")} onClose={onClose}>
+  return <PanelShell title={t("علاقة")} onClose={close}>
     <p className="mb-3 text-sm break-words">{name(edge.source)} ↔ {name(edge.target)}</p>
-    <RelationshipEditor key={edge.id + String(edge.data?.["updatedAt"])} initial={toStoredEdge(edge)} onSave={onChange} onCancel={onClose} />
+    <RelationshipEditor key={edge.id + String(edge.data?.["updatedAt"])} initial={toStoredEdge(edge)} onSave={details => { setDirty(false); onChange(details); }} onCancel={onClose} onDirty={setDirty} />
     <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={onReverse}><Repeat className="size-4" />{t("عكس الاتجاه")}</Button><Button variant="outline" size="sm" className="text-destructive" onClick={onDelete}><Trash2 className="size-4" />{t("حذف العلاقة")}</Button></div>
   </PanelShell>;
 }

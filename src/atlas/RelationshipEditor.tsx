@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,9 +6,12 @@ import { t, useLocale } from "./i18n";
 import { relationshipTypes, normalizeRelationship } from "./relationships";
 import { isValidUrl } from "./config";
 import type { StoredEdge } from "./types";
-export function RelationshipEditor({ initial, onSave, onCancel }: { initial: StoredEdge; onSave: (edge: StoredEdge) => void; onCancel: () => void }) {
+export function RelationshipEditor({ initial, onSave, onCancel, onDirty }: { initial: StoredEdge; onSave: (edge: StoredEdge) => void; onCancel: () => void; onDirty?: (dirty: boolean) => void }) {
   const { dir } = useLocale();
   const [draft, setDraft] = useState(() => normalizeRelationship(initial));
+  const [defaultColor, setDefaultColor] = useState("");
+  useEffect(() => setDefaultColor(getComputedStyle(document.documentElement).getPropertyValue("--relationship-color").trim()), []);
+  useEffect(() => { onDirty?.(JSON.stringify(draft) !== JSON.stringify(normalizeRelationship(initial))); }, [draft, initial, onDirty]);
   const [error, setError] = useState("");
   const update = (key: string, value: unknown) => setDraft(s => ({ ...s, [key]: value }));
   const cancel = () => { if (JSON.stringify(draft) === JSON.stringify(normalizeRelationship(initial)) || window.confirm(t("هل تريد تجاهل التعديلات غير المحفوظة؟"))) onCancel(); };
@@ -20,7 +23,7 @@ export function RelationshipEditor({ initial, onSave, onCancel }: { initial: Sto
     {([['explanation', 'الشرح'], ['example', 'مثال'], ['notes', 'ملاحظات']] as const).map(([key, label]) => <label key={key} className="block space-y-1 text-sm font-semibold">{t(label)}<Textarea aria-label={t(label)} rows={2} value={draft[key] ?? ""} onChange={e => update(key, e.target.value)} /></label>)}
     <label className="block space-y-1 text-sm font-semibold">{t("رابط مرجعي")}<Input dir="ltr" aria-label={t("رابط مرجعي")} value={draft.sourceUrl ?? ""} onChange={e => { update("sourceUrl", e.target.value); setError(""); }} /></label>
     <label className="block space-y-1 text-sm font-semibold">{t("القوة / الثقة")}<Input type="number" min={0} max={100} aria-label={t("القوة / الثقة")} value={draft.confidence ?? ""} onChange={e => update("confidence", e.target.value === "" ? undefined : Math.max(0, Math.min(100, Number(e.target.value))))} /></label>
-    <label className="flex items-center justify-between text-sm font-semibold">{t("اللون")}<Input type="color" aria-label={t("اللون")} className="w-14" value={draft.color || "#64748b"} onChange={e => update("color", e.target.value)} /></label>
+    <label className="flex items-center justify-between text-sm font-semibold">{t("اللون")}<Input type="color" aria-label={t("اللون")} className="w-14" value={draft.color || defaultColor} onChange={e => update("color", e.target.value)} /></label>
     {select("lineStyle", "نمط الخط", { solid: "متصل", dashed: "متقطع", dotted: "منقّط" })}
     {select("arrowStyle", "نمط السهم", { closed: "مغلق", open: "مفتوح", none: "بلا سهم" })}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

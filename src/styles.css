@@ -50,6 +50,9 @@
 
 :root {
   --radius: 0.75rem;
+  --element-fill: #dbeafe;
+  --element-border: #64748b;
+  --relationship-color: #64748b;
   --background: oklch(0.985 0.003 250);
   --foreground: oklch(0.24 0.04 260);
   --card: oklch(1 0 0);

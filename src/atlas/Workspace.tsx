@@ -224,7 +224,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   /* ---------- import/export ---------- */
   const exportJson = () => {
     const payload = {
-      format: "concept-atlas", version: 1, exportedAt: new Date().toISOString(),
+      format: "concept-atlas", version: 2, exportedAt: new Date().toISOString(),
       note: "يحتوي هذا الملف على معرّفات المرفقات فقط؛ الصور والملفات نفسها محفوظة في متصفحك ولا تُضمَّن في الملف.",
       map: { id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(),
         nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: n.position, data: n.data, ...(n.width ? { width: n.width } : {}), ...(n.height ? { height: n.height } : {}) })), edges: edges.map(toStoredEdge) },
@@ -292,7 +292,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         onShape={addShape} onImage={addImage} onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
 
       <div className="relative min-h-0 flex-1" dir="ltr" onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); const position = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }); Array.from(e.dataTransfer.files).forEach((file, i) => void addImage(file, { x: position.x + i * 24, y: position.y + i * 24 })); }}>
-        <ReactFlow
+        <ReactFlow className="isolate"
           nodes={nodes} edges={edges.map(e => ({ ...e, label: prefs.labels ? e.data?.["label"] as string : undefined }))} nodeTypes={flowNodeTypes} colorMode={prefs.theme}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
           isValidConnection={isValidConnection} connectionMode={ConnectionMode.Loose}
