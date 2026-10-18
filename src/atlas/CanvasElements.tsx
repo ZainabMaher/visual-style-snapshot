@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NodeResizer, useReactFlow, type NodeProps, type Node } from "@xyflow/react";
 import { useFileUrl } from "./useFileUrl";
+import { RelationshipHandles } from "./NodeControls";
 import { t, useLocale } from "./i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ export function ElementNode({ id, data, selected }: NodeProps<Node<AtlasNodeData
   const locked = image || data.shape === "circle" || data.shape === "square";
   return <>
     <NodeResizer isVisible={selected} minWidth={40} minHeight={40} keepAspectRatio={locked} onResizeEnd={(_, p) => rf.updateNode(id, { width: p.width, height: p.height })} />
+    <RelationshipHandles />
     <div className="atlas-element" style={{ width: "100%", height: "100%", transform: `rotate(${data.rotation ?? 0}deg)`, borderRadius: data.shape === "circle" ? "50%" : data.shape === "roundedRectangle" ? 8 : 0, background: image ? "transparent" : data.fill || "var(--accent)", border: image ? undefined : `${data.borderWidth ?? 2}px solid ${data.borderColor || "var(--ring)"}` }}>
       {image && (url ? <img src={url} alt={data.title} draggable={false} className="h-full w-full object-contain" /> : <span className="text-xs text-muted-foreground">{t("الصورة غير متاحة")}</span>)}
     </div>

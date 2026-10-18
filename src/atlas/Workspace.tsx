@@ -1,4 +1,5 @@
 import { ElementPanel } from "./CanvasElements";
+import { canConnectItems } from "./canvasRules";
 import { toFlowEdge, toStoredEdge } from "./relationships";
 import { t, useLocale } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import { EdgePanel, NodePanel } from "./SidePanel";
 import { Toolbar } from "./Toolbar";
 import { BoardSettingsBar, useBoardPrefs } from "./BoardSettings";
 import { RELATION_COLORS } from "./config";
-import { createSampleMap } from "./sample";
+import { createSampleMap, createAutomationMap } from "./sample";
 import { createBlankMap, deleteMap, getCurrentId, loadIndex, loadMap, parseMap, saveMap, setCurrentId, uid, putFile, validateFile } from "./storage";
 import type { AtlasMap, AtlasNodeData, MapMeta, SaveStatus, StoredEdge, ShapeKind } from "./types";
 
@@ -135,8 +136,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     setEdges((es) => applyEdgeChanges(ch, es));
   }, [pushHistory]);
   const isValidConnection = useCallback((c: Connection | Edge) => {
-    if (c.source === c.target) return false;
-    return [c.source, c.target].every(id => { const kind = nodesRef.current.find(n => n.id === id)?.data.kind; return kind && kind !== "shape" && kind !== "floatingImage"; });
+    return canConnectItems(nodesRef.current, c.source, c.target);
   }, []);
   const onConnect = useCallback((c: Connection) => {
     if (c.source === c.target) return;
@@ -288,7 +288,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       <Toolbar title={title} maps={maps} currentId={initial.id} status={status} nodes={nodes}
         canUndo={past.current.length > 0} canRedo={future.current.length > 0}
         onRename={setTitle} onSwitch={id => { if (flushMap()) onOpen(id); }} onNew={() => { if (flushMap()) onCreate(createBlankMap(t("خريطة جديدة"))); }}
-        onSample={() => { if (flushMap()) onCreate(createSampleMap()); }} onDelete={() => onDeleted(initial.id)}
+        onSample={() => { if (flushMap()) onCreate(createSampleMap()); }} onAutomationSample={() => { if (flushMap()) onCreate(createAutomationMap()); }} onDelete={() => onDeleted(initial.id)}
         onShape={addShape} onImage={addImage} onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
 
       <div className="relative min-h-0 flex-1" dir="ltr" onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); const position = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }); Array.from(e.dataTransfer.files).forEach((file, i) => void addImage(file, { x: position.x + i * 24, y: position.y + i * 24 })); }}>
@@ -339,7 +339,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         </div>
       </div>
 
-      <NodeForm open={form.open} initial={editingNode} onClose={() => setForm({ open: false })} onSave={saveNode} />
+      <NodeForm open={form.open} initial={editingNode} onClose={() => setForm({ open: false })} onSave={saveNode} onShape={addShape} onImage={addImage} />
       <RelationDialog open={!!pendingConn} onCancel={() => setPendingConn(null)} onConfirm={confirmConnection} />
     </div>
   );
