@@ -1,3 +1,4 @@
+import { t, useLocale } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,8 @@ function toValues(d?: AtlasNodeData | null): Values {
 }
 
 export function NodeForm({ open, initial, onClose, onSave }: Props) {
-  const [kind, setKind] = useState<NodeKind>(initial?.kind ?? "idea");
+  const { dir } = useLocale();
+  const [kind, setKind] = useState<NodeKind>(initial && NODE_KINDS.includes(initial.kind as NodeKind) ? initial.kind as NodeKind : "idea");
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageId, setImageId] = useState<string | undefined>();
@@ -42,7 +44,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setKind(initial?.kind ?? "idea");
+    setKind(initial && NODE_KINDS.includes(initial.kind as NodeKind) ? initial.kind as NodeKind : "idea");
     setValues(toValues(initial));
     setImageId(initial?.imageId);
     setAttachments(initial?.attachments ?? []);
@@ -60,7 +62,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
     const lost = KINDS[kind].fields.filter((f) => !nextKeys.has(f.key) && (
       f.key === "imageId" ? !!(imageId || pendingImage) : f.key === "attachments" ? attachments.length + pendingFiles.length > 0 : !!values[f.key]?.trim()
     ));
-    if (lost.length && !window.confirm(`النوع الجديد لا يحتوي على: ${lost.map((f) => f.label).join("، ")}.\nستُحذف هذه البيانات عند الحفظ. هل تريد المتابعة؟`)) return;
+    if (lost.length && !window.confirm(`${t("النوع الجديد لا يحتوي على:")} ${lost.map((f) => t(f.label)).join(", ")}.\n${t("ستُحذف هذه البيانات عند الحفظ. هل تريد المتابعة؟")}`)) return;
     setKind(k); setErrors({});
   };
 
@@ -86,9 +88,9 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
     const errs: Record<string, string> = {};
     for (const f of fields) {
       const v = values[f.key]?.trim() ?? "";
-      if (f.required && !v) errs[f.key] = "هذا الحقل مطلوب";
-      if (f.type === "url" && v && !isValidUrl(v)) errs[f.key] = "أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://";
-      if (f.type === "year" && v && !/^-?\d{1,4}$/.test(v)) errs[f.key] = "أدخل سنة صحيحة";
+      if (f.required && !v) errs[f.key] = t("هذا الحقل مطلوب");
+      if (f.type === "url" && v && !isValidUrl(v)) errs[f.key] = t("أدخل رابطاً صحيحاً يبدأ بـ http:// أو https://");
+      if (f.type === "year" && v && !/^-?\d{1,4}$/.test(v)) errs[f.key] = t("أدخل سنة صحيحة");
     }
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) return;
@@ -102,22 +104,22 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
       if (keys.has("imageId")) {
         if (pendingImage) {
           data.imageId = await putFile(pendingImage.file);
-          if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
+
         } else if (imageId) data.imageId = imageId;
-        else if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
-      } else if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
+
+      }
 
       if (keys.has("attachments")) {
         const added: AttachmentRef[] = [];
         for (const f of pendingFiles) added.push({ id: await putFile(f), name: f.name, mime: f.type, size: f.size });
         const all = [...attachments, ...added];
         if (all.length) data.attachments = all;
-        initial?.attachments?.filter((a) => !attachments.some((b) => b.id === a.id)).forEach((a) => deleteFile(a.id).catch(() => {}));
-      } else initial?.attachments?.forEach((a) => deleteFile(a.id).catch(() => {}));
+
+      }
 
       onSave(data);
     } catch (e) {
-      toast.error("تعذّر حفظ الملف في مساحة التخزين المحلية", { description: e instanceof Error ? e.message : String(e) });
+      toast.error(t("تعذّر حفظ الملف في مساحة التخزين المحلية"), { description: e instanceof Error ? e.message : String(e) });
     } finally { setSaving(false); }
   };
 
@@ -131,9 +133,9 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
       case "select":
         control = (
           <div className="flex flex-wrap gap-1.5">
-            {f.options!.map((o) => (
+            {(f.options ?? []).map((o) => (
               <button type="button" key={o} onClick={() => set(f.key, values[f.key] === o ? "" : o)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${values[f.key] === o ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}>{o}</button>
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${values[f.key] === o ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}>{t(o)}</button>
             ))}
           </div>
         ); break;
@@ -141,7 +143,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
         control = (
           <div className="flex flex-wrap gap-2">
             {PALETTE.map((c) => (
-              <button type="button" key={c} aria-label={`اللون ${c}`} onClick={() => set("color", c)}
+              <button type="button" key={c} aria-label={`${t("اللون")} ${c}`} onClick={() => set("color", c)}
                 className={`size-7 rounded-full border-2 transition ${(values["color"] || KINDS[kind].defaultColor) === c ? "border-foreground scale-110" : "border-card"}`} style={{ background: c }} />
             ))}
           </div>
@@ -161,12 +163,12 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
         control = (
           <div className="flex items-center gap-3">
             <div className={`flex w-24 items-center justify-center overflow-hidden rounded-lg border bg-muted ${preview ? "" : "h-20"}`}>
-              {preview ? <img src={preview} alt="معاينة" className="block h-auto w-full" /> : has ? <span className="p-1 text-center text-[10px] text-muted-foreground">الصورة غير متاحة</span> : <ImagePlus className="size-6 text-muted-foreground" />}
+              {preview ? <img src={preview} alt={t("معاينة")} className="block h-auto w-full" /> : has ? <span className="p-1 text-center text-[10px] text-muted-foreground">{t("الصورة غير متاحة")}</span> : <ImagePlus className="size-6 text-muted-foreground" />}
             </div>
             <div className="flex flex-col gap-1.5">
-              <Button type="button" size="sm" variant="outline" onClick={() => imgInput.current?.click()}>{has ? "استبدال الصورة" : "اختيار صورة"}</Button>
-              {has && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => { setPendingImage(null); setImageId(undefined); }}><Trash2 className="size-4" />إزالة</Button>}
-              <span className="text-[11px] text-muted-foreground">حتى {MAX_FILE_MB} ميغابايت</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => imgInput.current?.click()}>{has ? t("استبدال الصورة") : t("اختيار صورة")}</Button>
+              {has && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => { setPendingImage(null); setImageId(undefined); }}><Trash2 className="size-4" />{t("إزالة")}</Button>}
+              <span className="text-[11px] text-muted-foreground">{t("حتى")} {MAX_FILE_MB} {t("ميغابايت")}</span>
             </div>
             <input ref={imgInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = ""; }} />
           </div>
@@ -176,13 +178,13 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
         control = (
           <div className="space-y-2">
             {[...attachments.map((a) => ({ key: a.id, name: a.name, rm: () => setAttachments((l) => l.filter((x) => x.id !== a.id)) })),
-              ...pendingFiles.map((f, i) => ({ key: `p${i}`, name: `${f.name} (جديد)`, rm: () => setPendingFiles((l) => l.filter((_, j) => j !== i)) }))].map((a) => (
+              ...pendingFiles.map((f, i) => ({ key: `p${i}`, name: `${f.name} (${t("جديد")})`, rm: () => setPendingFiles((l) => l.filter((_, j) => j !== i)) }))].map((a) => (
               <div key={a.key} className="flex items-center gap-2 rounded-md border bg-muted/50 px-2 py-1 text-xs">
                 <Paperclip className="size-3.5 shrink-0" /><span className="flex-1 truncate" dir="auto">{a.name}</span>
-                <button type="button" aria-label="إزالة المرفق" onClick={a.rm}><X className="size-3.5" /></button>
+                <button type="button" aria-label={t("إزالة المرفق")} onClick={a.rm}><X className="size-3.5" /></button>
               </div>
             ))}
-            <Button type="button" size="sm" variant="outline" onClick={() => fileInput.current?.click()}><Paperclip className="size-4" />إضافة مرفق</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => fileInput.current?.click()}><Paperclip className="size-4" />{t("إضافة مرفق")}</Button>
             <input ref={fileInput} type="file" multiple hidden onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }} />
           </div>
         ); break;
@@ -192,7 +194,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
     }
     return (
       <div key={f.key} className="space-y-1.5">
-        <Label htmlFor={id} className="text-sm font-semibold">{f.label}{f.required && <span className="text-destructive"> *</span>}</Label>
+        <Label htmlFor={id} className="text-sm font-semibold">{t(f.label)}{f.required && <span className="text-destructive"> *</span>}</Label>
         {control}
         {err && <p className="text-xs font-medium text-destructive">{err}</p>}
       </div>
@@ -201,10 +203,10 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent dir="rtl" className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent dir={dir} className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader className="text-start">
-          <DialogTitle>{initial ? "تعديل العنصر" : "إضافة عنصر جديد"}</DialogTitle>
-          <DialogDescription>اختر نوع العنصر ثم املأ الحقول المناسبة.</DialogDescription>
+          <DialogTitle>{initial ? t("تعديل العنصر") : t("إضافة عنصر جديد")}</DialogTitle>
+          <DialogDescription>{t("اختر نوع العنصر ثم املأ الحقول المناسبة.")}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-5 gap-1.5">
           {NODE_KINDS.map((k) => {
@@ -212,15 +214,15 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
             return (
               <button type="button" key={k} onClick={() => changeKind(k)}
                 className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-[11px] font-semibold transition ${kind === k ? "border-primary bg-accent text-accent-foreground" : "bg-card hover:bg-secondary"}`}>
-                <I className="size-4" />{label}
+                <I className="size-4" />{t(label)}
               </button>
             );
           })}
         </div>
         <div className="space-y-4">{fields.map(renderField)}</div>
         <DialogFooter className="gap-2 sm:justify-start">
-          <Button onClick={submit} disabled={saving}>{saving ? "جارٍ الحفظ..." : initial ? "حفظ التغييرات" : "إضافة"}</Button>
-          <Button variant="outline" onClick={onClose}>إلغاء</Button>
+          <Button onClick={submit} disabled={saving}>{saving ? t("جارٍ الحفظ...") : initial ? t("حفظ التغييرات") : t("إضافة")}</Button>
+          <Button variant="outline" onClick={onClose}>{t("إلغاء")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

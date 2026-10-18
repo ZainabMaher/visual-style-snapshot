@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+import { normalizeRelationship } from "./relationships";
 import { NODE_KINDS, type AtlasMap, type MapMeta, type StoredEdge, type StoredNode } from "./types";
 
 const INDEX_KEY = "atlas:index";
@@ -26,16 +28,16 @@ export function parseMap(raw: unknown): AtlasMap | null {
   const nodes: StoredNode[] = [];
   for (const n of r.nodes as any[]) {
     if (!n || typeof n.id !== "string" || !n.data || typeof n.data.title !== "string") return null;
-    const kind = NODE_KINDS.includes(n.data.kind) ? n.data.kind : NODE_KINDS.includes(n.type) ? n.type : "custom";
+    const kind = n.data.kind === "shape" || n.data.kind === "floatingImage" ? n.data.kind : NODE_KINDS.includes(n.data.kind) ? n.data.kind : NODE_KINDS.includes(n.type) ? n.type : "custom";
     const x = Number(n.position?.x), y = Number(n.position?.y);
-    nodes.push({ id: n.id, type: kind, position: { x: isFinite(x) ? x : 0, y: isFinite(y) ? y : 0 }, data: { ...n.data, kind } });
+    nodes.push({ id: n.id, type: kind, position: { x: isFinite(x) ? x : 0, y: isFinite(y) ? y : 0 }, data: { ...n.data, kind }, ...(Number(n.width) > 0 ? { width: Number(n.width) } : {}), ...(Number(n.height) > 0 ? { height: Number(n.height) } : {}) });
   }
   const ids = new Set(nodes.map((n) => n.id));
   const edges: StoredEdge[] = [];
   for (const e of r.edges as any[]) {
     if (!e || typeof e.id !== "string" || typeof e.source !== "string" || typeof e.target !== "string") return null;
     if (!ids.has(e.source) || !ids.has(e.target)) continue; // drop dangling edges
-    edges.push({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: typeof e.label === "string" ? e.label : "", color: typeof e.color === "string" ? e.color : undefined });
+    edges.push(normalizeRelationship({ ...e, id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: typeof e.label === "string" ? e.label : "", color: typeof e.color === "string" ? e.color : undefined }));
   }
   return {
     id: typeof r.id === "string" ? r.id : uid("map"),
@@ -65,10 +67,7 @@ export function deleteMap(id: string) {
   const map = loadMap(id);
   localStorage.removeItem(mapKey(id));
   saveIndex(loadIndex().filter((m) => m.id !== id));
-  map?.nodes.forEach((n) => {
-    if (n.data.imageId) deleteFile(n.data.imageId).catch(() => {});
-    n.data.attachments?.forEach((a) => deleteFile(a.id).catch(() => {}));
-  });
+
 }
 
 export function createBlankMap(title = "خريطة جديدة"): AtlasMap {
@@ -82,7 +81,7 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   if (!dbPromise) {
     dbPromise = new Promise((res, rej) => {
-      if (typeof indexedDB === "undefined") return rej(new Error("IndexedDB غير متاح في هذا المتصفح"));
+      if (typeof indexedDB === "undefined") return rej(new Error(t("IndexedDB غير متاح في هذا المتصفح")));
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
       req.onsuccess = () => res(req.result);
@@ -93,11 +92,11 @@ function db(): Promise<IDBDatabase> {
 }
 function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return db().then((d) => new Promise<T>((res, rej) => {
-    const t = d.transaction(STORE, mode);
-    const r = fn(t.objectStore(STORE));
-    t.oncomplete = () => res(r.result);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error ?? new Error("تم إلغاء العملية"));
+    const transaction = d.transaction(STORE, mode);
+    const r = fn(transaction.objectStore(STORE));
+    transaction.oncomplete = () => res(r.result);
+    transaction.onerror = () => rej(transaction.error);
+    transaction.onabort = () => rej(transaction.error ?? new Error(t("تم إلغاء العملية")));
   }));
 }
 export async function putFile(file: Blob): Promise<string> {
@@ -111,9 +110,9 @@ export const deleteFile = (id: string) => tx("readwrite", (s) => s.delete(id)).t
 export const MAX_FILE_MB = 5;
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 export function validateFile(f: File, imageOnly: boolean): string | null {
-  if (f.size > MAX_FILE_MB * 1024 * 1024) return `حجم الملف أكبر من ${MAX_FILE_MB} ميغابايت`;
-  if (imageOnly && !IMAGE_TYPES.includes(f.type)) return "نوع الصورة غير مدعوم (PNG أو JPG أو WEBP أو GIF)";
+  if (f.size > MAX_FILE_MB * 1024 * 1024) return `${t("حجم الملف أكبر من")} ${MAX_FILE_MB} ${t("ميغابايت")}`;
+  if (imageOnly && !IMAGE_TYPES.includes(f.type)) return t("نوع الصورة غير مدعوم (PNG أو JPG أو WEBP أو GIF)");
   if (!imageOnly && !(IMAGE_TYPES.includes(f.type) || /pdf|text|word|document|sheet|presentation|msword|excel|powerpoint/.test(f.type)))
-    return "نوع الملف غير مدعوم (صور، PDF، مستندات نصية أو مكتبية)";
+    return t("نوع الملف غير مدعوم (صور، PDF، مستندات نصية أو مكتبية)");
   return null;
 }
