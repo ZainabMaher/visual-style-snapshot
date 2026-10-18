@@ -1,3 +1,4 @@
+import { t, useLocale } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, Panel, useReactFlow, applyNodeChanges, applyEdgeChanges,
@@ -35,30 +36,31 @@ function bootstrap(): { maps: MapMeta[]; map: AtlasMap } {
   let maps = loadIndex();
   const cur = getCurrentId();
   let map = (cur && maps.some((m) => m.id === cur) && loadMap(cur)) || (maps[0] && loadMap(maps[0].id)) || null;
-  if (!map) { map = createBlankMap("خريطتي الأولى"); try { saveMap(map); } catch { /* shown on save */ } maps = loadIndex(); }
+  if (!map) { map = createBlankMap(t("خريطتي الأولى")); try { saveMap(map); } catch { /* shown on save */ } maps = loadIndex(); }
   setCurrentId(map.id);
   return { maps, map };
 }
 
 export function Workspace() {
+  const { dir } = useLocale();
   const [state, setState] = useState<{ maps: MapMeta[]; map: AtlasMap } | null>(null);
   useEffect(() => setState(bootstrap()), []);
-  if (!state) return <div className="flex h-screen items-center justify-center text-muted-foreground">جارٍ التحميل...</div>;
+  if (!state) return <div className="flex h-screen items-center justify-center text-muted-foreground">{t("جارٍ التحميل...")}</div>;
 
   const refresh = (map: AtlasMap) => { setCurrentId(map.id); setState({ maps: loadIndex(), map }); };
   return (
     <ReactFlowProvider>
       <MapEditor key={state.map.id} initial={state.map} maps={state.maps}
         onMapsChanged={() => setState((s) => s && { ...s, maps: loadIndex() })}
-        onOpen={(id) => { const m = loadMap(id); if (m) refresh(m); else toast.error("تعذّر فتح الخريطة: البيانات تالفة أو مفقودة"); }}
-        onCreate={(m) => { try { saveMap(m); refresh(m); } catch { toast.error("تعذّر إنشاء الخريطة: مساحة التخزين ممتلئة"); } }}
+        onOpen={(id) => { const m = loadMap(id); if (m) refresh(m); else toast.error(t("تعذّر فتح الخريطة: البيانات تالفة أو مفقودة")); }}
+        onCreate={(m) => { try { saveMap(m); refresh(m); } catch { toast.error(t("تعذّر إنشاء الخريطة: مساحة التخزين ممتلئة")); } }}
         onDeleted={(id) => {
           deleteMap(id);
           const rest = loadIndex();
           const next = (rest[0] && loadMap(rest[0].id)) || createBlankMap();
           if (!rest.length) saveMap(next);
           refresh(next);
-          toast.success("تم حذف الخريطة");
+          toast.success(t("تم حذف الخريطة"));
         }}
       />
     </ReactFlowProvider>
@@ -68,6 +70,7 @@ export function Workspace() {
 interface EditorProps { initial: AtlasMap; maps: MapMeta[]; onMapsChanged: () => void; onOpen: (id: string) => void; onCreate: (m: AtlasMap) => void; onDeleted: (id: string) => void }
 
 function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }: EditorProps) {
+  const { dir } = useLocale();
   const rf = useReactFlow();
   const [title, setTitle] = useState(initial.title);
   const [nodes, setNodes] = useState<ANode[]>(() => initial.nodes.map((n) => ({ ...n })));
@@ -113,7 +116,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
           edges: edges.map(toStoredEdge),
         });
         setStatus("saved"); onMapsChanged();
-      } catch (e) { console.error(e); setStatus("error"); toast.error("فشل الحفظ التلقائي", { description: "قد تكون مساحة التخزين في المتصفح ممتلئة." }); }
+      } catch (e) { console.error(e); setStatus("error"); toast.error(t("فشل الحفظ التلقائي"), { description: t("قد تكون مساحة التخزين في المتصفح ممتلئة.") }); }
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,8 +154,8 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   const confirmConnection = (label: string) => {
     const c = pendingConn; setPendingConn(null);
     if (!c) return;
-    const lbl = label || "مرتبط بـ";
-    if (edges.some((e) => e.source === c.source && e.target === c.target && String(e.label) === lbl)) { toast.info("هذه العلاقة موجودة بالفعل"); return; }
+    const lbl = label || t("مرتبط بـ");
+    if (edges.some((e) => e.source === c.source && e.target === c.target && String(e.label) === lbl)) { toast.info(t("هذه العلاقة موجودة بالفعل")); return; }
     pushHistory();
     setEdges((es) => [...es.map((e) => ({ ...e, selected: false })), { ...toFlowEdge({ id: uid("e"), source: c.source, target: c.target, sourceHandle: c.sourceHandle, targetHandle: c.targetHandle, label: lbl }), selected: true }]);
     setNodes((ns) => ns.map((n) => n.selected ? { ...n, selected: false } : n));
@@ -184,7 +187,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
     }
     setForm({ open: false });
-    toast.success(form.editId ? "تم حفظ التعديلات" : "تمت إضافة العنصر");
+    toast.success(form.editId ? t("تم حفظ التعديلات") : t("تمت إضافة العنصر"));
   };
   const duplicate = (n: ANode) => {
     pushHistory();
@@ -192,7 +195,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     const { imageId: _i, attachments: _a, ...rest } = n.data;
     const copy: ANode = { id: uid("n"), type: n.type, position: { x: n.position.x + 40, y: n.position.y + 40 }, data: { ...rest } as AtlasNodeData, selected: true };
     setNodes((ns) => [...ns.map((x) => ({ ...x, selected: false })), copy]);
-    if (n.data.imageId || n.data.attachments?.length) toast.info("تم التكرار بدون الصور والمرفقات");
+    if (n.data.imageId || n.data.attachments?.length) toast.info(t("تم التكرار بدون الصور والمرفقات"));
   };
   const removeNode = (id: string) => {
     pushHistory();
@@ -213,12 +216,12 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     a.download = `${title.replace(/[\\/:*?"<>|]/g, "_") || "atlas"}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     const hasFiles = nodes.some((n) => n.data.imageId || n.data.attachments?.length);
-    toast.success("تم تصدير الخريطة", { description: hasFiles ? "ملاحظة: الصور والمرفقات لا تُضمَّن في ملف JSON، بل مراجعها فقط." : undefined });
+    toast.success(t("تم تصدير الخريطة"), { description: hasFiles ? t("ملاحظة: الصور والمرفقات لا تُضمَّن في ملف JSON، بل مراجعها فقط.") : undefined });
   };
   const [prefs, updatePrefs] = useBoardPrefs();
   const [exporting, setExporting] = useState(false);
   const exportPng = async () => {
-    if (!nodes.length) { toast.info("الخريطة فارغة"); return; }
+    if (!nodes.length) { toast.info(t("الخريطة فارغة")); return; }
     const vpEl = document.querySelector<HTMLElement>(".react-flow__viewport");
     if (!vpEl) return;
     setExporting(true);
@@ -236,9 +239,9 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       const a = document.createElement("a"); a.href = url;
       a.download = `${title.replace(/[\\/:*?"<>|]/g, "_") || "atlas"}.png`;
       document.body.appendChild(a); a.click(); a.remove();
-      toast.success("تم تصدير اللوحة كصورة عالية الدقة");
+      toast.success(t("تم تصدير اللوحة كصورة عالية الدقة"));
     } catch (e) {
-      console.error(e); toast.error("تعذّر تصدير الصورة");
+      console.error(e); toast.error(t("تعذّر تصدير الصورة"));
     } finally { setExporting(false); }
   };
   const importJson = async (f: File) => {
@@ -253,9 +256,9 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         edges: m.edges.map((e) => ({ ...e, id: uid("e"), source: idMap.get(e.source)!, target: idMap.get(e.target)! })),
       };
       onCreate(imported);
-      toast.success("تم الاستيراد كخريطة جديدة", { description: "الصور غير الموجودة في هذا المتصفح ستظهر كغير متاحة." });
+      toast.success(t("تم الاستيراد كخريطة جديدة"), { description: t("الصور غير الموجودة في هذا المتصفح ستظهر كغير متاحة.") });
     } catch {
-      toast.error("ملف غير صالح", { description: "تأكد من اختيار ملف JSON مُصدَّر من أطلس المفاهيم." });
+      toast.error(t("ملف غير صالح"), { description: t("تأكد من اختيار ملف JSON مُصدَّر من أطلس المفاهيم.") });
     }
   };
 
@@ -263,7 +266,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   const flowNodeTypes = useMemo(() => nodeTypes, []);
 
   return (
-    <div className="flex h-screen flex-col" dir="rtl">
+    <div className="flex h-screen flex-col" dir={dir}>
       <Toolbar title={title} maps={maps} currentId={initial.id} status={status} nodes={nodes}
         canUndo={past.current.length > 0} canRedo={future.current.length > 0}
         onRename={setTitle} onSwitch={onOpen} onNew={() => onCreate(createBlankMap())}
@@ -286,29 +289,29 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
           <Panel position="bottom-center"><BoardSettingsBar prefs={prefs} update={updatePrefs} /></Panel>
           {prefs.minimap && <MiniMap pannable zoomable className="!hidden md:!block" nodeColor={(n) => ((n.data as AtlasNodeData).color as string) || "var(--muted-foreground)"} maskColor="color-mix(in oklab, var(--canvas) 70%, transparent)" />}
           <Panel position="bottom-left">
-            <div className="flex flex-col gap-1 rounded-xl border bg-card p-1 shadow-node" dir="rtl">
-              <Button size="icon" variant="ghost" aria-label="تكبير" title="تكبير" onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="size-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label="تصغير" title="تصغير" onClick={() => rf.zoomOut({ duration: 200 })}><ZoomOut className="size-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label="ملاءمة العرض" title="ملاءمة العرض" onClick={() => rf.fitView({ padding: 0.25, duration: 400, maxZoom: 1.2 })}><Maximize className="size-4" /></Button>
-              <Button size="icon" variant="ghost" aria-label="إلغاء التحديد" title="إلغاء التحديد" onClick={deselect}><MousePointerSquareDashed className="size-4" /></Button>
+            <div className="flex flex-col gap-1 rounded-xl border bg-card p-1 shadow-node" dir={dir}>
+              <Button size="icon" variant="ghost" aria-label={t("تكبير")} title={t("تكبير")} onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label={t("تصغير")} title={t("تصغير")} onClick={() => rf.zoomOut({ duration: 200 })}><ZoomOut className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label={t("ملاءمة العرض")} title={t("ملاءمة العرض")} onClick={() => rf.fitView({ padding: 0.25, duration: 400, maxZoom: 1.2 })}><Maximize className="size-4" /></Button>
+              <Button size="icon" variant="ghost" aria-label={t("إلغاء التحديد")} title={t("إلغاء التحديد")} onClick={deselect}><MousePointerSquareDashed className="size-4" /></Button>
             </div>
           </Panel>
         </ReactFlow>
 
         {nodes.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" dir="rtl">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" dir={dir}>
             <div className="pointer-events-auto max-w-sm rounded-2xl border bg-card p-6 text-center shadow-panel">
-              <h2 className="text-lg font-bold">مساحتك فارغة</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">أضف أفكاراً وأشخاصاً وكتباً وأسئلة، ثم اسحب من النقاط على حواف أي عنصر لربطه بعنصر آخر بعلاقة ذات معنى.</p>
+              <h2 className="text-lg font-bold">{t("مساحتك فارغة")}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("أضف أفكاراً وأشخاصاً وكتباً وأسئلة، ثم اسحب من النقاط على حواف أي عنصر لربطه بعنصر آخر بعلاقة ذات معنى.")}</p>
               <div className="mt-4 flex justify-center gap-2">
-                <Button onClick={() => setForm({ open: true })}><Plus className="size-4" />أضف أول عنصر</Button>
-                <Button variant="outline" onClick={() => onCreate(createSampleMap())}><Sparkles className="size-4" />افتح مثالاً</Button>
+                <Button onClick={() => setForm({ open: true })}><Plus className="size-4" />{t("أضف أول عنصر")}</Button>
+                <Button variant="outline" onClick={() => onCreate(createSampleMap())}><Sparkles className="size-4" />{t("افتح مثالاً")}</Button>
               </div>
             </div>
           </div>
         )}
 
-        <div dir="rtl">
+        <div dir={dir}>
           {selectedNode && <NodePanel node={selectedNode} onClose={deselect} onEdit={() => setForm({ open: true, editId: selectedNode.id })} onDuplicate={() => duplicate(selectedNode)} onDelete={() => removeNode(selectedNode.id)} />}
           {selectedEdge && <EdgePanel edge={selectedEdge} nodes={nodes} onClose={deselect}
             onChange={(label, color) => {

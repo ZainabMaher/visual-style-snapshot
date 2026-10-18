@@ -1,3 +1,4 @@
+import { t, useLocale } from "./i18n";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { memo, type ReactNode } from "react";
 import { ExternalLink, Paperclip, Quote as QuoteIcon } from "lucide-react";
@@ -21,23 +22,26 @@ function Handles() {
 const color = (d: AtlasNodeData) => d.color || KINDS[d.kind].defaultColor;
 
 function Meta({ d }: { d: AtlasNodeData }) {
+  const { dir } = useLocale();
   if (!d.url && !d.attachments?.length) return null;
   return (
     <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-      {d.url && <span className="inline-flex items-center gap-1"><ExternalLink className="size-3" />رابط</span>}
+      {d.url && <span className="inline-flex items-center gap-1"><ExternalLink className="size-3" />{t("رابط")}</span>}
       {!!d.attachments?.length && <span className="inline-flex items-center gap-1"><Paperclip className="size-3" />{d.attachments.length}</span>}
     </div>
   );
 }
 
 function Shell({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div dir="rtl" className={`relative ${className}`}><Handles />{children}</div>;
+  const { dir } = useLocale();
+  return <div dir={dir} className={`relative ${className}`}><Handles />{children}</div>;
 }
 
 const Desc = ({ text, lines = 3 }: { text?: string | undefined; lines?: number }) =>
   text ? <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-words" style={{ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{text}</p> : null;
 
 const PersonNode = memo(({ data }: P) => {
+  useLocale();
   const img = useFileUrl(data.imageId);
   const Icon = KINDS.person.icon;
   return (
@@ -60,6 +64,7 @@ const PersonNode = memo(({ data }: P) => {
 });
 
 const BookNode = memo(({ data }: P) => {
+  useLocale();
   const img = useFileUrl(data.imageId);
   const c = color(data);
   const Icon = KINDS.book.icon;
@@ -87,6 +92,7 @@ const BookNode = memo(({ data }: P) => {
 });
 
 const IdeaNode = memo(({ data }: P) => {
+  useLocale();
   const img = useFileUrl(data.imageId);
   const c = color(data); const Icon = KINDS.idea.icon;
   return (
@@ -106,6 +112,7 @@ const IdeaNode = memo(({ data }: P) => {
 });
 
 const QuestionNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data);
   return (
     <Shell className="w-56 rounded-3xl border-2 border-dashed bg-card p-4 shadow-node" >
@@ -118,6 +125,7 @@ const QuestionNode = memo(({ data }: P) => {
 });
 
 const ProjectNode = memo(({ data }: P) => {
+  useLocale();
   const img = useFileUrl(data.imageId);
   const c = color(data); const Icon = KINDS.project.icon;
   return (
@@ -135,6 +143,7 @@ const ProjectNode = memo(({ data }: P) => {
 });
 
 const GoalNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data); const Icon = KINDS.goal.icon;
   const done = data.status === "تحقق";
   return (
@@ -148,6 +157,7 @@ const GoalNode = memo(({ data }: P) => {
 });
 
 const QuoteNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data);
   return (
     <Shell className="w-64 rounded-lg border bg-secondary/60 p-4 shadow-node" >
@@ -161,18 +171,20 @@ const QuoteNode = memo(({ data }: P) => {
 
 const PRIO_COLOR: Record<string, string> = { "منخفضة": "#64748b", "متوسطة": "#a16207", "عالية": "#b45309", "حرجة": "#b91c1c" };
 const ProblemNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data); const Icon = KINDS.problem.icon;
   return (
     <Shell className="w-56 rounded-xl border border-s-4 bg-card p-3 shadow-node" >
       <div className="absolute inset-y-0 start-0 w-1 rounded-s-xl" style={{ background: c }} />
       <div className="flex items-start gap-2"><Icon className="mt-0.5 size-4 shrink-0" style={{ color: c }} /><div className="text-sm font-bold leading-snug break-words">{data.title}</div></div>
       <Desc text={data.description} />
-      {data.priority && <span className="mt-2 inline-block rounded px-2 py-0.5 text-[11px] font-bold text-on-color" style={{ background: PRIO_COLOR[data.priority] || c }}>أولوية {data.priority}</span>}
+      {data.priority && <span className="mt-2 inline-block rounded px-2 py-0.5 text-[11px] font-bold text-on-color" style={{ background: PRIO_COLOR[data.priority] || c }}>{t("أولوية")} {data.priority}</span>}
     </Shell>
   );
 });
 
 const ResourceNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data); const Icon = KINDS.resource.icon;
   let host = "";
   try { host = data.url ? new URL(data.url).hostname : ""; } catch { /* */ }
@@ -189,6 +201,7 @@ const ResourceNode = memo(({ data }: P) => {
 });
 
 const CustomNode = memo(({ data }: P) => {
+  useLocale();
   const c = color(data); const Icon = CUSTOM_ICONS[data.icon || "shapes"] || KINDS.custom.icon;
   return (
     <Shell className="w-52 rounded-2xl p-3 shadow-node" >
