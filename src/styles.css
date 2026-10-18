@@ -125,6 +125,7 @@
 .react-flow__edge-text { font-family: var(--font-sans); font-size: 12px; font-weight: 600; fill: var(--foreground); }
 .react-flow__edge.selected .react-flow__edge-path { stroke-width: 3; }
 .react-flow__handle.atlas-handle {
+  z-index: 5;
   width: 10px; height: 10px; background: var(--card);
   border: 2px solid var(--ring); opacity: 0; transition: opacity .15s;
 }
