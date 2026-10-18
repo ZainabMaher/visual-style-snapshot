@@ -1,8 +1,10 @@
+import { ElementPanel } from "./CanvasElements";
+import { toFlowEdge, toStoredEdge } from "./relationships";
 import { t, useLocale } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, Panel, useReactFlow, applyNodeChanges, applyEdgeChanges,
-  ConnectionMode, MarkerType, getNodesBounds, getViewportForBounds, type Node, type Edge, type NodeChange, type EdgeChange, type Connection,
+  ConnectionMode, getNodesBounds, getViewportForBounds, type Node, type Edge, type NodeChange, type EdgeChange, type Connection,
 } from "@xyflow/react";
 import { Maximize, MousePointerSquareDashed, Plus, ZoomIn, ZoomOut, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -16,21 +18,10 @@ import { Toolbar } from "./Toolbar";
 import { BoardSettingsBar, useBoardPrefs } from "./BoardSettings";
 import { RELATION_COLORS } from "./config";
 import { createSampleMap } from "./sample";
-import { createBlankMap, deleteMap, getCurrentId, loadIndex, loadMap, parseMap, saveMap, setCurrentId, uid } from "./storage";
-import type { AtlasMap, AtlasNodeData, MapMeta, SaveStatus, StoredEdge } from "./types";
+import { createBlankMap, deleteMap, getCurrentId, loadIndex, loadMap, parseMap, saveMap, setCurrentId, uid, putFile, validateFile } from "./storage";
+import type { AtlasMap, AtlasNodeData, MapMeta, SaveStatus, StoredEdge, ShapeKind } from "./types";
 
 type ANode = Node<AtlasNodeData>;
-const toFlowEdge = (e: StoredEdge): Edge => {
-  const color: string = e.color || RELATION_COLORS[0]!;
-  return {
-    id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null,
-    label: e.label, data: { color }, style: { stroke: color, strokeWidth: 1.75 },
-    markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18 },
-    labelBgPadding: [6, 3], labelBgBorderRadius: 6, labelStyle: { fill: color },
-  };
-};
-const toStoredEdge = (e: Edge): StoredEdge => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle ?? null, targetHandle: e.targetHandle ?? null, label: String(e.label ?? ""), ...(e.data?.["color"] ? { color: e.data["color"] as string } : {}) });
-
 /** Bootstraps map list & current map; never overwrites existing user data. */
 function bootstrap(): { maps: MapMeta[]; map: AtlasMap } {
   let maps = loadIndex();
@@ -74,7 +65,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   const rf = useReactFlow();
   const [title, setTitle] = useState(initial.title);
   const [nodes, setNodes] = useState<ANode[]>(() => initial.nodes.map((n) => ({ ...n })));
-  const [edges, setEdges] = useState<Edge[]>(() => initial.edges.map(toFlowEdge));
+  const [edges, setEdges] = useState<Edge[]>(() => initial.edges.map(e => toFlowEdge(e)));
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [form, setForm] = useState<{ open: boolean; editId?: string }>({ open: false });
   const [pendingConn, setPendingConn] = useState<Connection | null>(null);
@@ -108,17 +99,17 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   useEffect(() => {
     if (firstRun.current) { firstRun.current = false; return; }
     setStatus("saving");
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       try {
         saveMap({
           id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(),
-          nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: { x: Math.round(n.position.x), y: Math.round(n.position.y) }, data: n.data })),
+          nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: { x: Math.round(n.position.x), y: Math.round(n.position.y) }, data: n.data, ...(n.width ? { width: n.width } : {}), ...(n.height ? { height: n.height } : {}) })),
           edges: edges.map(toStoredEdge),
         });
         setStatus("saved"); onMapsChanged();
       } catch (e) { console.error(e); setStatus("error"); toast.error(t("فشل الحفظ التلقائي"), { description: t("قد تكون مساحة التخزين في المتصفح ممتلئة.") }); }
     }, 600);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodes, edges, title]);
 
@@ -136,7 +127,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
 
   /* ---------- flow handlers ---------- */
   const onNodesChange = useCallback((ch: NodeChange<ANode>[]) => {
-    if (ch.some((c) => c.type === "remove")) pushHistory();
+    if (ch.some((c) => c.type === "remove" || (c.type === "dimensions" && c.resizing))) pushHistory();
     setNodes((ns) => applyNodeChanges(ch, ns));
   }, [pushHistory]);
   const onEdgesChange = useCallback((ch: EdgeChange[]) => {
@@ -145,19 +136,19 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   }, [pushHistory]);
   const isValidConnection = useCallback((c: Connection | Edge) => {
     if (c.source === c.target) return false;
-    return true;
+    return [c.source, c.target].every(id => { const kind = nodesRef.current.find(n => n.id === id)?.data.kind; return kind && kind !== "shape" && kind !== "floatingImage"; });
   }, []);
   const onConnect = useCallback((c: Connection) => {
     if (c.source === c.target) return;
     setPendingConn(c);
   }, []);
-  const confirmConnection = (label: string) => {
+  const confirmConnection = (details: StoredEdge) => {
     const c = pendingConn; setPendingConn(null);
     if (!c) return;
-    const lbl = label || t("مرتبط بـ");
+    const lbl = details.label || t("مرتبط بـ");
     if (edges.some((e) => e.source === c.source && e.target === c.target && String(e.label) === lbl)) { toast.info(t("هذه العلاقة موجودة بالفعل")); return; }
     pushHistory();
-    setEdges((es) => [...es.map((e) => ({ ...e, selected: false })), { ...toFlowEdge({ id: uid("e"), source: c.source, target: c.target, sourceHandle: c.sourceHandle, targetHandle: c.targetHandle, label: lbl }), selected: true }]);
+    setEdges((es) => [...es.map((e) => ({ ...e, selected: false })), { ...toFlowEdge({ ...details, id: uid("e"), source: c.source, target: c.target, sourceHandle: c.sourceHandle, targetHandle: c.targetHandle, label: lbl }), selected: true }]);
     setNodes((ns) => ns.map((n) => n.selected ? { ...n, selected: false } : n));
   };
 
@@ -193,14 +184,41 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     pushHistory();
     // Duplicates share no binary refs to avoid one deletion breaking the other.
     const { imageId: _i, attachments: _a, ...rest } = n.data;
-    const copy: ANode = { id: uid("n"), type: n.type, position: { x: n.position.x + 40, y: n.position.y + 40 }, data: { ...rest } as AtlasNodeData, selected: true };
+    const copy: ANode = { ...(n.width ? { width: n.width } : {}), ...(n.height ? { height: n.height } : {}), id: uid("n"), type: n.type, position: { x: n.position.x + 40, y: n.position.y + 40 }, data: n.data.kind === "floatingImage" ? { ...n.data } : { ...rest } as AtlasNodeData, selected: true };
     setNodes((ns) => [...ns.map((x) => ({ ...x, selected: false })), copy]);
-    if (n.data.imageId || n.data.attachments?.length) toast.info(t("تم التكرار بدون الصور والمرفقات"));
+    if (n.data.kind !== "floatingImage" && (n.data.imageId || n.data.attachments?.length)) toast.info(t("تم التكرار بدون الصور والمرفقات"));
   };
   const removeNode = (id: string) => {
+    if (!window.confirm(t("هل تريد حذف هذا العنصر؟"))) return;
     pushHistory();
     setNodes((ns) => ns.filter((n) => n.id !== id));
     setEdges((es) => es.filter((e) => e.source !== id && e.target !== id));
+  };
+
+  const addElement = (data: AtlasNodeData, width: number, height: number, position?: { x: number; y: number }) => {
+    const rect = document.querySelector(".react-flow")?.getBoundingClientRect();
+    const center = rf.screenToFlowPosition({ x: (rect?.left ?? 0) + (rect?.width ?? 800) / 2, y: (rect?.top ?? 0) + (rect?.height ?? 600) / 2 });
+    pushHistory();
+    setNodes(ns => [...ns.map(n => ({ ...n, selected: false })), { id: uid("element"), type: data.kind, data, width, height, position: position ?? { x: center.x - width / 2, y: center.y - height / 2 }, selected: true }]);
+    setEdges(es => es.map(e => ({ ...e, selected: false })));
+  };
+  const addShape = (shape: ShapeKind) => addElement({ kind: "shape", title: "", shape }, shape === "rectangle" || shape === "roundedRectangle" ? 240 : 160, 160);
+  const addImage = async (file: File, position?: { x: number; y: number }) => {
+    const error = validateFile(file, true); if (error) { toast.error(error); return; }
+    let temporary = "";
+    try {
+      temporary = URL.createObjectURL(file);
+      const size = await new Promise<{ width: number; height: number }>((resolve, reject) => { const image = new Image(); image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight }); image.onerror = reject; image.src = temporary; });
+      const ratio = size.width / size.height;
+      const width = Math.min(size.width, 360), height = width / ratio;
+      const imageId = await putFile(file);
+      addElement({ kind: "floatingImage", title: file.name, imageId, aspectRatio: ratio, rotation: 0 }, width, height, position);
+    } catch { toast.error(t("تعذّر إضافة الصورة")); }
+    finally { if (temporary) URL.revokeObjectURL(temporary); }
+  };
+  const flushMap = () => {
+    try { saveMap({ id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(), nodes: nodes.map(n => ({ id: n.id, type: n.data.kind, position: n.position, data: n.data, ...(n.width ? { width: n.width } : {}), ...(n.height ? { height: n.height } : {}) })), edges: edges.map(toStoredEdge) }); return true; }
+    catch { toast.error(t("فشل الحفظ")); return false; }
   };
 
   /* ---------- import/export ---------- */
@@ -209,7 +227,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       format: "concept-atlas", version: 1, exportedAt: new Date().toISOString(),
       note: "يحتوي هذا الملف على معرّفات المرفقات فقط؛ الصور والملفات نفسها محفوظة في متصفحك ولا تُضمَّن في الملف.",
       map: { id: initial.id, title, createdAt: initial.createdAt, updatedAt: Date.now(),
-        nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: n.position, data: n.data })), edges: edges.map(toStoredEdge) },
+        nodes: nodes.map((n) => ({ id: n.id, type: n.data.kind, position: n.position, data: n.data, ...(n.width ? { width: n.width } : {}), ...(n.height ? { height: n.height } : {}) })), edges: edges.map(toStoredEdge) },
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -234,7 +252,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       const url = await toPng(vpEl, {
         backgroundColor: bg || "#f7f8fa", width: w, height: h, pixelRatio: scale,
         style: { width: `${w}px`, height: `${h}px`, transform: `translate(${vp.x}px, ${vp.y}px) scale(${vp.zoom})` },
-        filter: (el) => !(el instanceof HTMLElement && el.classList?.contains("react-flow__handle")),
+        filter: (el) => !(el instanceof HTMLElement && (el.classList?.contains("react-flow__handle") || el.classList?.contains("react-flow__resize-control"))),
       });
       const a = document.createElement("a"); a.href = url;
       a.download = `${title.replace(/[\\/:*?"<>|]/g, "_") || "atlas"}.png`;
@@ -252,8 +270,8 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
       const idMap = new Map(m.nodes.map((n) => [n.id, uid("n")]));
       const imported: AtlasMap = {
         ...m, id: uid("map"), title: `${m.title} (مستورد)`, createdAt: Date.now(), updatedAt: Date.now(),
-        nodes: m.nodes.map((n) => ({ ...n, id: idMap.get(n.id)! })),
-        edges: m.edges.map((e) => ({ ...e, id: uid("e"), source: idMap.get(e.source)!, target: idMap.get(e.target)! })),
+        nodes: m.nodes.map((n) => ({ ...n, id: idMap.get(n.id) ?? n.id })),
+        edges: m.edges.map((e) => ({ ...e, id: uid("e"), source: idMap.get(e.source) ?? e.source, target: idMap.get(e.target) ?? e.target })),
       };
       onCreate(imported);
       toast.success(t("تم الاستيراد كخريطة جديدة"), { description: t("الصور غير الموجودة في هذا المتصفح ستظهر كغير متاحة.") });
@@ -269,17 +287,17 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
     <div className="flex h-screen flex-col" dir={dir}>
       <Toolbar title={title} maps={maps} currentId={initial.id} status={status} nodes={nodes}
         canUndo={past.current.length > 0} canRedo={future.current.length > 0}
-        onRename={setTitle} onSwitch={onOpen} onNew={() => onCreate(createBlankMap())}
-        onSample={() => onCreate(createSampleMap())} onDelete={() => onDeleted(initial.id)}
-        onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
+        onRename={setTitle} onSwitch={id => { if (flushMap()) onOpen(id); }} onNew={() => { if (flushMap()) onCreate(createBlankMap(t("خريطة جديدة"))); }}
+        onSample={() => { if (flushMap()) onCreate(createSampleMap()); }} onDelete={() => onDeleted(initial.id)}
+        onShape={addShape} onImage={addImage} onAdd={() => setForm({ open: true })} onUndo={undo} onRedo={redo} onExport={exportJson} onExportPng={exportPng} exportingPng={exporting} onImport={importJson} onFocusNode={focusNode} />
 
-      <div className="relative flex-1" dir="ltr">
+      <div className="relative min-h-0 flex-1" dir="ltr" onDragOver={e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }} onDrop={e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); const position = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }); Array.from(e.dataTransfer.files).forEach((file, i) => void addImage(file, { x: position.x + i * 24, y: position.y + i * 24 })); }}>
         <ReactFlow
-          nodes={nodes} edges={edges} nodeTypes={flowNodeTypes} colorMode={prefs.theme}
+          nodes={nodes} edges={edges.map(e => ({ ...e, label: prefs.labels ? e.data?.["label"] as string : undefined }))} nodeTypes={flowNodeTypes} colorMode={prefs.theme}
           onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
           isValidConnection={isValidConnection} connectionMode={ConnectionMode.Loose}
-          onNodeDragStart={pushHistory} onNodeDoubleClick={(_, n) => setForm({ open: true, editId: n.id })}
-          onPaneClick={deselect} deleteKeyCode={["Delete", "Backspace"]}
+          onNodeDragStart={pushHistory} onNodeDoubleClick={(_, n) => { if (n.data.kind !== "shape" && n.data.kind !== "floatingImage") setForm({ open: true, editId: n.id }); }}
+          onPaneClick={deselect} deleteKeyCode={["Delete", "Backspace"]} onBeforeDelete={async () => window.confirm(t("هل تريد حذف هذا العنصر؟"))}
           fitView fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }} minZoom={0.15} maxZoom={2.5}
           defaultEdgeOptions={{ interactionWidth: 20 }} proOptions={{ hideAttribution: true }}
         >
@@ -312,16 +330,12 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
         )}
 
         <div dir={dir}>
-          {selectedNode && <NodePanel node={selectedNode} onClose={deselect} onEdit={() => setForm({ open: true, editId: selectedNode.id })} onDuplicate={() => duplicate(selectedNode)} onDelete={() => removeNode(selectedNode.id)} />}
+          {selectedNode && (selectedNode.data.kind === "shape" || selectedNode.data.kind === "floatingImage") && <ElementPanel node={selectedNode} onClose={deselect} onChange={data => { pushHistory(); setNodes(ns => ns.map(n => n.id === selectedNode.id ? { ...n, data } : n)); }} onDuplicate={() => duplicate(selectedNode)} onDelete={() => removeNode(selectedNode.id)} />}
+          {selectedNode && selectedNode.data.kind !== "shape" && selectedNode.data.kind !== "floatingImage" && <NodePanel node={selectedNode} onClose={deselect} onEdit={() => setForm({ open: true, editId: selectedNode.id })} onDuplicate={() => duplicate(selectedNode)} onDelete={() => removeNode(selectedNode.id)} />}
           {selectedEdge && <EdgePanel edge={selectedEdge} nodes={nodes} onClose={deselect}
-            onChange={(label, color) => {
-              const cur = edges.find((e) => e.id === selectedEdge.id);
-              if (cur && String(cur.label) === label && cur.data?.["color"] === color) return;
-              pushHistory();
-              setEdges((es) => es.map((e) => e.id === selectedEdge.id ? { ...toFlowEdge({ ...toStoredEdge(e), label, color }), selected: true } : e));
-            }}
-            onReverse={() => { pushHistory(); setEdges((es) => es.map((e) => e.id === selectedEdge.id ? ({ ...e, source: e.target, target: e.source, sourceHandle: e.targetHandle ?? null, targetHandle: e.sourceHandle ?? null } as Edge) : e)); }}
-            onDelete={() => { pushHistory(); setEdges((es) => es.filter((e) => e.id !== selectedEdge.id)); }} />}
+            onChange={details => { pushHistory(); setEdges(es => es.map(e => e.id === selectedEdge.id ? { ...toFlowEdge(details), selected: true } : e)); }}
+            onReverse={() => { pushHistory(); setEdges((es) => es.map((e) => e.id === selectedEdge.id ? ({ ...toFlowEdge({ ...toStoredEdge(e), source: e.target, target: e.source, sourceHandle: e.targetHandle ?? null, targetHandle: e.sourceHandle ?? null, updatedAt: Date.now() }), selected: true }) : e)); }}
+            onDelete={() => { if (!window.confirm(t("هل تريد حذف هذا العنصر؟"))) return; pushHistory(); setEdges((es) => es.filter((e) => e.id !== selectedEdge.id)); }} />}
         </div>
       </div>
 

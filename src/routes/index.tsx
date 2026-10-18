@@ -1,4 +1,5 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { LocaleProvider } from "@/atlas/i18n";
 import { Workspace } from "@/atlas/Workspace";
 
 export const Route = createFileRoute("/")({
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/")({
   }),
   component: () => (
     <ClientOnly fallback={<div className="flex h-screen items-center justify-center text-muted-foreground">جارٍ التحميل...</div>}>
-      <Workspace />
+      <LocaleProvider><Workspace /></LocaleProvider>
     </ClientOnly>
   ),
 });
