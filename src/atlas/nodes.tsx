@@ -1,4 +1,5 @@
 import { t, useLocale } from "./i18n";
+import { ElementNode } from "./CanvasElements";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { memo, type ReactNode } from "react";
 import { ExternalLink, Paperclip, Quote as QuoteIcon } from "lucide-react";
@@ -19,7 +20,7 @@ function Handles() {
   );
 }
 
-const color = (d: AtlasNodeData) => d.color || KINDS[d.kind].defaultColor;
+const color = (d: AtlasNodeData) => d.color || (KINDS[d.kind as NodeKind]?.defaultColor ?? "var(--primary)");
 
 function Meta({ d }: { d: AtlasNodeData }) {
   const { dir } = useLocale();
@@ -218,7 +219,7 @@ const CustomNode = memo(({ data }: P) => {
   );
 });
 
-export const nodeTypes: Record<NodeKind, any> = {
-  person: PersonNode, book: BookNode, idea: IdeaNode, question: QuestionNode, project: ProjectNode,
+export const nodeTypes: Record<string, any> = {
+  shape: ElementNode, floatingImage: ElementNode, person: PersonNode, book: BookNode, idea: IdeaNode, question: QuestionNode, project: ProjectNode,
   goal: GoalNode, quote: QuoteNode, problem: ProblemNode, resource: ResourceNode, custom: CustomNode,
 };
