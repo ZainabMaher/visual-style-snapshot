@@ -30,7 +30,7 @@ function toValues(d?: AtlasNodeData | null): Values {
 
 export function NodeForm({ open, initial, onClose, onSave }: Props) {
   const { dir } = useLocale();
-  const [kind, setKind] = useState<NodeKind>(initial?.kind ?? "idea");
+  const [kind, setKind] = useState<NodeKind>(initial && NODE_KINDS.includes(initial.kind as NodeKind) ? initial.kind as NodeKind : "idea");
   const [values, setValues] = useState<Values>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageId, setImageId] = useState<string | undefined>();
@@ -44,7 +44,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setKind(initial?.kind ?? "idea");
+    setKind(initial && NODE_KINDS.includes(initial.kind as NodeKind) ? initial.kind as NodeKind : "idea");
     setValues(toValues(initial));
     setImageId(initial?.imageId);
     setAttachments(initial?.attachments ?? []);
@@ -104,18 +104,18 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
       if (keys.has("imageId")) {
         if (pendingImage) {
           data.imageId = await putFile(pendingImage.file);
-          if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
+
         } else if (imageId) data.imageId = imageId;
-        else if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
-      } else if (initial?.imageId) deleteFile(initial.imageId).catch(() => {});
+
+      }
 
       if (keys.has("attachments")) {
         const added: AttachmentRef[] = [];
         for (const f of pendingFiles) added.push({ id: await putFile(f), name: f.name, mime: f.type, size: f.size });
         const all = [...attachments, ...added];
         if (all.length) data.attachments = all;
-        initial?.attachments?.filter((a) => !attachments.some((b) => b.id === a.id)).forEach((a) => deleteFile(a.id).catch(() => {}));
-      } else initial?.attachments?.forEach((a) => deleteFile(a.id).catch(() => {}));
+
+      }
 
       onSave(data);
     } catch (e) {

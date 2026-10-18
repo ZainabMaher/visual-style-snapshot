@@ -67,7 +67,7 @@ export function EdgePanel({ edge, nodes, onChange, onReverse, onDelete, onClose 
   const name = (id: string) => nodes.find(n => n.id === id)?.data.title ?? "?";
   return <PanelShell title={t("علاقة")} onClose={onClose}>
     <p className="mb-3 text-sm break-words">{name(edge.source)} ↔ {name(edge.target)}</p>
-    <RelationshipEditor key={edge.id + String(edge.data?.updatedAt)} initial={toStoredEdge(edge)} onSave={onChange} onCancel={onClose} />
+    <RelationshipEditor key={edge.id + String(edge.data?.["updatedAt"])} initial={toStoredEdge(edge)} onSave={onChange} onCancel={onClose} />
     <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={onReverse}><Repeat className="size-4" />{t("عكس الاتجاه")}</Button><Button variant="outline" size="sm" className="text-destructive" onClick={onDelete}><Trash2 className="size-4" />{t("حذف العلاقة")}</Button></div>
   </PanelShell>;
 }

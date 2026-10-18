@@ -92,11 +92,11 @@ function db(): Promise<IDBDatabase> {
 }
 function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return db().then((d) => new Promise<T>((res, rej) => {
-    const t = d.transaction(STORE, mode);
-    const r = fn(t.objectStore(STORE));
-    t.oncomplete = () => res(r.result);
-    t.onerror = () => rej(t.error);
-    t.onabort = () => rej(t.error ?? new Error(t("تم إلغاء العملية")));
+    const transaction = d.transaction(STORE, mode);
+    const r = fn(transaction.objectStore(STORE));
+    transaction.oncomplete = () => res(r.result);
+    transaction.onerror = () => rej(transaction.error);
+    transaction.onabort = () => rej(transaction.error ?? new Error(t("تم إلغاء العملية")));
   }));
 }
 export async function putFile(file: Blob): Promise<string> {
