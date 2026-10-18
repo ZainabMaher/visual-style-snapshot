@@ -17,6 +17,7 @@ interface Props {
   onRename: (t: string) => void; onSwitch: (id: string) => void; onNew: () => void; onSample: () => void; onDelete: () => void;
   onAdd: () => void; onUndo: () => void; onRedo: () => void; onExport: () => void; onExportPng: () => void; exportingPng: boolean; onImport: (f: File) => void;
   onShape: (shape: ShapeKind) => void; onImage: (file: File) => void;
+  onAutomationSample: () => void;
   onFocusNode: (id: string) => void;
 }
 
@@ -61,6 +62,7 @@ export function Toolbar(p: Props) {
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={p.onNew}><FilePlus2 className="size-4" />{t("خريطة فارغة جديدة")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={p.onSample}><Sparkles className="size-4" />{t("فتح خريطة المثال")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={p.onAutomationSample}><Sparkles className="size-4" />{t("مثال: الذكاء الاصطناعي والأتمتة")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setConfirmDel(true)} className="text-destructive"><Trash2 className="size-4" />{t("حذف هذه الخريطة")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

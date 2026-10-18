@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ImagePlus, Paperclip, Trash2, X } from "lucide-react";
+import { ImagePlus, Paperclip, Trash2, X, Shapes } from "lucide-react";
+import { shapes } from "./CanvasElements";
 import { toast } from "sonner";
 import { CUSTOM_ICONS, KINDS, PALETTE, isValidUrl, type FieldDef } from "./config";
-import { NODE_KINDS, type AtlasNodeData, type AttachmentRef, type NodeKind } from "./types";
+import { NODE_KINDS, type AtlasNodeData, type AttachmentRef, type NodeKind, type ShapeKind } from "./types";
 import { deleteFile, putFile, validateFile, MAX_FILE_MB } from "./storage";
 import { useFileUrl } from "./useFileUrl";
 
@@ -17,6 +18,8 @@ interface Props {
   initial?: AtlasNodeData | null;
   onClose: () => void;
   onSave: (data: AtlasNodeData) => void;
+  onShape: (shape: ShapeKind) => void;
+  onImage: (file: File) => void;
 }
 
 type Values = Record<string, string>;
@@ -28,7 +31,7 @@ function toValues(d?: AtlasNodeData | null): Values {
   return v;
 }
 
-export function NodeForm({ open, initial, onClose, onSave }: Props) {
+export function NodeForm({ open, initial, onClose, onSave, onShape, onImage }: Props) {
   const { dir } = useLocale();
   const [kind, setKind] = useState<NodeKind>(initial && NODE_KINDS.includes(initial.kind as NodeKind) ? initial.kind as NodeKind : "idea");
   const [values, setValues] = useState<Values>({});
@@ -40,6 +43,7 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
   const [saving, setSaving] = useState(false);
   const imgInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const floatingInput = useRef<HTMLInputElement>(null);
   const existingImg = useFileUrl(imageId);
 
   useEffect(() => {
@@ -219,6 +223,11 @@ export function NodeForm({ open, initial, onClose, onSave }: Props) {
             );
           })}
         </div>
+        {!initial && <div className="flex flex-wrap gap-2 border-b pb-3">
+          {Object.entries(shapes).map(([key, label]) => <Button key={key} variant="outline" size="sm" onClick={() => { onShape(key as ShapeKind); onClose(); }}><Shapes className="size-4" />{t(label)}</Button>)}
+          <Button variant="outline" size="sm" onClick={() => floatingInput.current?.click()}><ImagePlus className="size-4" />{t("صورة مستقلة")}</Button>
+          <input ref={floatingInput} aria-label={t("صورة مستقلة")} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { const file = e.target.files?.[0]; if (file) { onImage(file); onClose(); } e.target.value = ""; }} />
+        </div>}
         <div className="space-y-4">{fields.map(renderField)}</div>
         <DialogFooter className="gap-2 sm:justify-start">
           <Button onClick={submit} disabled={saving}>{saving ? t("جارٍ الحفظ...") : initial ? t("حفظ التغييرات") : t("إضافة")}</Button>

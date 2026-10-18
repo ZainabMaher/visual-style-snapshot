@@ -129,6 +129,7 @@ const translations: Record<string, string> = {
   "خرائطي": "My maps",
   "خريطة فارغة جديدة": "New blank map",
   "فتح خريطة المثال": "Open example map",
+  "مثال: الذكاء الاصطناعي والأتمتة": "Example: AI and automation",
   "حذف هذه الخريطة": "Delete this map",
   "ابحث في الخريطة...": "Search map…",
   "بحث": "Search",
