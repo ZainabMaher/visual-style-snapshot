@@ -1,24 +1,14 @@
 import { t, useLocale } from "./i18n";
 import { ElementNode } from "./CanvasElements";
-import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
-import { memo, type ReactNode } from "react";
+import { NodeResizer, type NodeProps, type Node } from "@xyflow/react";
+import { memo, useEffect, useRef, useState, type ReactNode, type ComponentType } from "react";
+import { RelationshipHandles } from "./NodeControls";
 import { ExternalLink, Paperclip, Quote as QuoteIcon } from "lucide-react";
 import type { AtlasNodeData, NodeKind } from "./types";
 import { CUSTOM_ICONS, KINDS } from "./config";
 import { useFileUrl } from "./useFileUrl";
 
 type P = NodeProps<Node<AtlasNodeData>>;
-
-function Handles() {
-  return (
-    <>
-      <Handle id="t" type="source" position={Position.Top} className="atlas-handle" />
-      <Handle id="r" type="source" position={Position.Right} className="atlas-handle" />
-      <Handle id="b" type="source" position={Position.Bottom} className="atlas-handle" />
-      <Handle id="l" type="source" position={Position.Left} className="atlas-handle" />
-    </>
-  );
-}
 
 const color = (d: AtlasNodeData) => d.color || (KINDS[d.kind as NodeKind]?.defaultColor ?? "var(--primary)");
 
@@ -35,7 +25,7 @@ function Meta({ d }: { d: AtlasNodeData }) {
 
 function Shell({ children, className = "" }: { children: ReactNode; className?: string }) {
   const { dir } = useLocale();
-  return <div dir={dir} className={`relative ${className}`}><Handles />{children}</div>;
+  return <div dir={dir} className={`relative ${className}`}>{children}</div>;
 }
 
 const Desc = ({ text, lines = 3 }: { text?: string | undefined; lines?: number }) =>
@@ -219,7 +209,29 @@ const CustomNode = memo(({ data }: P) => {
   );
 });
 
-export const nodeTypes: Record<string, any> = {
-  shape: ElementNode, floatingImage: ElementNode, person: PersonNode, book: BookNode, idea: IdeaNode, question: QuestionNode, project: ProjectNode,
-  goal: GoalNode, quote: QuoteNode, problem: ProblemNode, resource: ResourceNode, custom: CustomNode,
+function resizable(Content: ComponentType<P>) {
+  return memo(function ResizableNode(props: P) {
+    const content = useRef<HTMLDivElement>(null);
+    const [natural, setNatural] = useState({ width: 0, height: 0 });
+    useEffect(() => {
+      const el = content.current; if (!el) return;
+      const observer = new ResizeObserver(() => setNatural({ width: el.offsetWidth, height: el.offsetHeight }));
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, []);
+    const width = props.width ?? natural.width;
+    const scale = natural.width ? width / natural.width : 1;
+    const height = props.height ?? natural.height * scale;
+    return <div className="atlas-resizable-node relative" style={natural.width ? { width, height } : undefined}>
+      <NodeResizer isVisible={props.selected} keepAspectRatio minWidth={40} minHeight={40} />
+      <RelationshipHandles />
+      <div ref={content} className="w-max origin-top-left" style={natural.width ? { position: "absolute", top: 0, left: 0, transform: `scale(${Math.min(scale, height / natural.height)})` } : undefined}><Content {...props} /></div>
+    </div>;
+  });
+}
+
+export const nodeTypes: Record<string, ComponentType<P>> = {
+  shape: ElementNode, floatingImage: ElementNode,
+  person: resizable(PersonNode), book: resizable(BookNode), idea: resizable(IdeaNode), question: resizable(QuestionNode), project: resizable(ProjectNode),
+  goal: resizable(GoalNode), quote: resizable(QuoteNode), problem: resizable(ProblemNode), resource: resizable(ResourceNode), custom: resizable(CustomNode),
 };
