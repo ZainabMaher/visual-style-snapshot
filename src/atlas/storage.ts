@@ -61,6 +61,7 @@ export function saveMap(map: AtlasMap) {
   const i = idx.findIndex((m) => m.id === map.id);
   if (i >= 0) idx[i] = meta; else idx.push(meta);
   saveIndex(idx);
+  try { window.dispatchEvent(new CustomEvent("atlas:saved", { detail: map.id })); } catch { /* non-browser */ }
 }
 
 export function deleteMap(id: string) {
