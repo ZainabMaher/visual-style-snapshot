@@ -1,10 +1,8 @@
-import { createFileRoute, ClientOnly, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { UserRound } from "lucide-react";
+import { createFileRoute, ClientOnly } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { LocaleProvider } from "@/atlas/i18n";
 import { Workspace } from "@/atlas/Workspace";
 import { startCloudSync } from "@/atlas/cloud";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,26 +18,12 @@ export const Route = createFileRoute("/")({
   component: () => (
     <ClientOnly fallback={<div className="flex h-screen items-center justify-center text-muted-foreground">جارٍ التحميل...</div>}>
       <LocaleProvider><Workspace /></LocaleProvider>
-      <AccountButton />
+      <CloudSync />
     </ClientOnly>
   ),
 });
 
-function AccountButton() {
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s));
-    const stop = startCloudSync();
-    return () => { sub.subscription.unsubscribe(); stop(); };
-  }, []);
-  return (
-    <Link
-      to={signedIn ? "/maps" : "/auth"}
-      className="fixed bottom-20 end-4 z-40 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm text-foreground shadow-md"
-    >
-      <UserRound className="h-4 w-4" />
-      {signedIn ? "خرائطي" : "تسجيل الدخول"}
-    </Link>
-  );
+function CloudSync() {
+  useEffect(() => startCloudSync(), []);
+  return null;
 }

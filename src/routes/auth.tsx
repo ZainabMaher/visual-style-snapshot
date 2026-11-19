@@ -1,5 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Eye, EyeOff, Loader2, ArrowLeft, Mail, LockKeyhole } from "lucide-react";
+import { AccountLayout } from "@/atlas/AccountLayout";
+import { t, useLocale } from "@/atlas/i18n";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,7 +25,11 @@ export const Route = createFileRoute("/auth")({
 
 type Mode = "in" | "up" | "forgot";
 
-function AuthPage() {
+function AuthPage() { return <AccountLayout><AuthForm /></AccountLayout>; }
+
+function AuthForm() {
+  useLocale();
+  const [visible, setVisible] = useState(false);
   const nav = useNavigate();
   const [mode, setMode] = useState<Mode>("in");
   const [email, setEmail] = useState("");
@@ -50,26 +60,21 @@ function AuthPage() {
     } finally { setBusy(false); }
   }
 
-  const input = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm">
-        <h1 className="text-xl font-bold text-foreground">
-          {mode === "in" ? "تسجيل الدخول" : mode === "up" ? "إنشاء حساب" : "استعادة كلمة المرور"}
-        </h1>
-        {mode === "up" && <input className={input} placeholder="الاسم" value={name} onChange={(e) => setName(e.target.value)} />}
-        <input className={input} type="email" required placeholder="البريد الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} />
-        {mode !== "forgot" && <input className={input} type="password" required minLength={6} placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} />}
-        <button disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">
-          {busy ? "..." : mode === "in" ? "دخول" : mode === "up" ? "إنشاء الحساب" : "إرسال الرابط"}
-        </button>
-        <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-          {mode !== "in" && <button type="button" onClick={() => setMode("in")} className="underline">لدي حساب</button>}
-          {mode !== "up" && <button type="button" onClick={() => setMode("up")} className="underline">حساب جديد</button>}
-          {mode !== "forgot" && <button type="button" onClick={() => setMode("forgot")} className="underline">نسيت كلمة المرور؟</button>}
+      <form onSubmit={submit} className="space-y-6">
+        <div className="mb-8">
+          <span className="mb-5 flex size-12 items-center justify-center rounded-lg border bg-card text-primary"><LockKeyhole className="size-5" /></span>
+          <h1 className="text-3xl font-bold text-foreground">{t(mode === "in" ? "أهلاً بعودتك" : mode === "up" ? "إنشاء حساب" : "استعادة كلمة المرور")}</h1>
+          <p className="mt-3 text-sm text-muted-foreground">{t("مساحتك، وأفكارك، في مكان واحد.")}</p>
         </div>
-        <Link to="/" className="block text-center text-sm text-muted-foreground underline">العودة إلى اللوحة</Link>
+        {mode === "up" && <div className="space-y-2"><Label htmlFor="account-name">{t("الاسم")}</Label><Input id="account-name" autoComplete="name" className="h-11 bg-card" value={name} onChange={(e) => setName(e.target.value)} /></div>}
+        <div className="space-y-2"><Label htmlFor="account-email">{t("البريد الإلكتروني")}</Label><div className="relative"><Mail className="pointer-events-none absolute start-3 top-3.5 size-4 text-muted-foreground" /><Input id="account-email" className="h-11 bg-card ps-10" type="email" autoComplete="email" required placeholder="name@example.com" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} /></div></div>
+        {mode !== "forgot" && <div className="space-y-2"><div className="flex items-center justify-between"><Label htmlFor="account-password">{t("كلمة المرور")}</Label>{mode === "in" && <Button variant="link" type="button" className="h-auto p-0 text-xs" onClick={() => setMode("forgot")}>{t("نسيت كلمة المرور؟")}</Button>}</div><div className="relative"><Input id="account-password" className="h-11 bg-card pe-12" type={visible ? "text" : "password"} autoComplete={mode === "up" ? "new-password" : "current-password"} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /><Button variant="ghost" size="icon" type="button" className="absolute end-1 top-1" aria-label={t(visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور")} onClick={() => setVisible(!visible)}>{visible ? <EyeOff /> : <Eye />}</Button></div></div>}
+        <Button type="submit" disabled={busy} className="h-11 w-full">{busy ? <Loader2 className="animate-spin" /> : <ArrowLeft />}{t(mode === "in" ? "دخول" : mode === "up" ? "إنشاء الحساب" : "إرسال الرابط")}</Button>
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t pt-5 text-sm">
+          {mode !== "in" && <Button variant="link" type="button" onClick={() => setMode("in")}>{t("لدي حساب")}</Button>}
+          {mode !== "up" && <Button variant="link" type="button" onClick={() => setMode("up")}>{t("حساب جديد")}</Button>}
+        </div>
       </form>
-    </div>
   );
 }

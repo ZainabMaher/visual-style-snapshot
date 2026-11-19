@@ -16,7 +16,7 @@ const LABELS: Record<string, string> = { role: t("الدور"), author: t("ال�
 function PanelShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const { dir } = useLocale();
   return (
-    <aside className="absolute inset-x-2 bottom-2 z-30 max-h-[55vh] overflow-y-auto rounded-2xl border bg-card p-4 shadow-panel md:inset-x-auto md:bottom-auto md:top-3 md:start-3 md:max-h-[calc(100%-1.5rem)] md:w-80 animate-in fade-in slide-in-from-right-2">
+    <aside className="absolute inset-x-2 bottom-2 z-30 max-h-[55vh] overflow-y-auto rounded-lg border bg-card p-5 shadow-panel md:inset-x-auto md:bottom-auto md:top-3 md:start-3 md:max-h-[calc(100%-1.5rem)] md:w-[340px] animate-in fade-in slide-in-from-right-2">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-bold text-muted-foreground">{title}</h2>
         <Button size="icon" variant="ghost" aria-label={t("إلغاء التحديد")} onClick={onClose}><X className="size-4" /></Button>

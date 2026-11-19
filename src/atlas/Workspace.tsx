@@ -284,7 +284,7 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
   const flowNodeTypes = useMemo(() => nodeTypes, []);
 
   return (
-    <div className="flex h-screen flex-col" dir={dir}>
+    <div className="flex h-dvh flex-col" dir={dir}>
       <Toolbar title={title} maps={maps} currentId={initial.id} status={status} nodes={nodes}
         canUndo={past.current.length > 0} canRedo={future.current.length > 0}
         onRename={setTitle} onSwitch={id => { if (flushMap()) onOpen(id); }} onNew={() => { if (flushMap()) onCreate(createBlankMap(t("خريطة جديدة"))); }}
@@ -301,13 +301,14 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
           fitView fitViewOptions={{ padding: 0.25, maxZoom: 1.2 }} minZoom={0.15} maxZoom={2.5}
           defaultEdgeOptions={{ interactionWidth: 20 }} proOptions={{ hideAttribution: true }}
         >
+          <Panel position="top-right"><div dir={dir} className="flex items-center gap-3 rounded-md border bg-card/95 px-3 py-2 text-xs text-muted-foreground"><span>{nodes.length} {t("عناصر")}</span><span className="h-3 w-px bg-border" /><span>{edges.length} {t("علاقات")}</span></div></Panel>
           {prefs.background !== "none" && <Background key={prefs.background}
             variant={prefs.background === "lines" ? BackgroundVariant.Lines : prefs.background === "cross" ? BackgroundVariant.Cross : BackgroundVariant.Dots}
             gap={prefs.background === "dots" ? 22 : 28} size={prefs.background === "cross" ? 6 : 1.4} color="var(--canvas-dot)" />}
           <Panel position="bottom-center"><BoardSettingsBar prefs={prefs} update={updatePrefs} /></Panel>
           {prefs.minimap && <MiniMap pannable zoomable className="!hidden md:!block" nodeColor={(n) => ((n.data as AtlasNodeData).color as string) || "var(--muted-foreground)"} maskColor="color-mix(in oklab, var(--canvas) 70%, transparent)" />}
           <Panel position="bottom-left">
-            <div className="flex flex-col gap-1 rounded-xl border bg-card p-1 shadow-node" dir={dir}>
+            <div className="flex flex-col gap-1 rounded-lg border bg-card p-1 shadow-node" dir={dir}>
               <Button size="icon" variant="ghost" aria-label={t("تكبير")} title={t("تكبير")} onClick={() => rf.zoomIn({ duration: 200 })}><ZoomIn className="size-4" /></Button>
               <Button size="icon" variant="ghost" aria-label={t("تصغير")} title={t("تصغير")} onClick={() => rf.zoomOut({ duration: 200 })}><ZoomOut className="size-4" /></Button>
               <Button size="icon" variant="ghost" aria-label={t("ملاءمة العرض")} title={t("ملاءمة العرض")} onClick={() => rf.fitView({ padding: 0.25, duration: 400, maxZoom: 1.2 })}><Maximize className="size-4" /></Button>
@@ -318,10 +319,18 @@ function MapEditor({ initial, maps, onMapsChanged, onOpen, onCreate, onDeleted }
 
         {nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6" dir={dir}>
-            <div className="pointer-events-auto max-w-sm rounded-2xl border bg-card p-6 text-center shadow-panel">
-              <h2 className="text-lg font-bold">{t("مساحتك فارغة")}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("أضف أفكاراً وأشخاصاً وكتباً وأسئلة، ثم اسحب من النقاط على حواف أي عنصر لربطه بعنصر آخر بعلاقة ذات معنى.")}</p>
-              <div className="mt-4 flex justify-center gap-2">
+            <div className="pointer-events-auto w-full max-w-md text-center">
+              <svg className="atlas-empty-art mx-auto mb-7 h-32 w-56" viewBox="0 0 224 128" aria-hidden="true">
+                <path className="art-line" d="M64 37H92Q112 37 112 64T132 91H160M112 64H171" />
+                <rect className="art-muted" x="5" y="15" width="68" height="44" rx="7" />
+                <rect className="art-accent" x="88" y="43" width="49" height="43" rx="7" />
+                <rect className="art-muted" x="154" y="72" width="64" height="41" rx="7" />
+                <circle className="art-accent" cx="185" cy="30" r="17" />
+                <path className="art-line" d="M21 31H56M21 41H44M101 64H124M112 53V75M169 88H204M169 98H190M177 30H193M185 22V38" />
+              </svg>
+              <h2 className="text-2xl font-bold">{t("مساحتك فارغة")}</h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t("كل فكرة كبيرة تبدأ بنقطة.")}</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button onClick={() => setForm({ open: true })}><Plus className="size-4" />{t("أضف أول عنصر")}</Button>
                 <Button variant="outline" onClick={() => onCreate(createSampleMap())}><Sparkles className="size-4" />{t("افتح مثالاً")}</Button>
               </div>

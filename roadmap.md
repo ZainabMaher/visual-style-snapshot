@@ -9,3 +9,8 @@
 - [ ] Allow relationships for shapes and floating images; resize all item kinds.
 - [ ] Add a complete AI and automation example without replacing existing maps.
 - [ ] Verify creation, connections, resizing and persistence.
+
+# Interface polish
+- [ ] Organize workspace navigation, editing tools and account access without removing features.
+- [ ] Unify account pages, map library, selection panels and light/dark styling.
+- [ ] Verify canvas interactions, language switching and mobile layout; run regression tests.

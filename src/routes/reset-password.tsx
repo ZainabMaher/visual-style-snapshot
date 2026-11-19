@@ -1,5 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Loader2, LockKeyhole } from "lucide-react";
+import { AccountLayout } from "@/atlas/AccountLayout";
+import { t, useLocale } from "@/atlas/i18n";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -17,7 +23,9 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPage,
 });
 
-function ResetPage() {
+function ResetPage() { return <AccountLayout><ResetForm /></AccountLayout>; }
+function ResetForm() {
+  useLocale();
   const nav = useNavigate();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,13 +38,10 @@ function ResetPage() {
     toast.success("تم تغيير كلمة المرور");
     nav({ to: "/maps" });
   }
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6">
-        <h1 className="text-xl font-bold text-foreground">كلمة مرور جديدة</h1>
-        <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="كلمة المرور الجديدة" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" />
-        <button disabled={busy} className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60">حفظ</button>
-      </form>
-    </div>
-  );
+  return <form onSubmit={submit} className="space-y-6">
+    <span className="flex size-12 items-center justify-center rounded-lg border bg-card text-primary"><LockKeyhole className="size-5" /></span>
+    <h1 className="text-3xl font-bold">{t("كلمة مرور جديدة")}</h1>
+    <div className="space-y-2"><Label htmlFor="new-password">{t("كلمة المرور الجديدة")}</Label><Input id="new-password" type="password" autoComplete="new-password" className="h-11 bg-card" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+    <Button type="submit" disabled={busy} className="h-11 w-full">{busy && <Loader2 className="animate-spin" />}{t("حفظ")}</Button>
+  </form>;
 }

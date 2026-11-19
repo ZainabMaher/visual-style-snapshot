@@ -17,3 +17,6 @@
 - Serialize rich edge details and decoration dimensions through shared normalization/conversion functions to keep legacy maps compatible.
 - UI translation uses a locale provider and translation keys; user data remains untouched by language changes.
 - Retain IndexedDB binaries referenced by undo history or imported maps instead of eagerly deleting them, preventing broken shared references.
+
+- Workspace navigation has separate document and editing toolbars; account entry stays in the header to avoid covering canvas controls.
+- Account forms share AccountLayout and semantic theme tokens so navigation and styling stay consistent with the canvas.
